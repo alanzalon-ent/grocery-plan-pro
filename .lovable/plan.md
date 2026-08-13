@@ -38,6 +38,7 @@ Each `CREATE TABLE` is followed by explicit GRANTs, then RLS enable, then polici
 - `products`, `categories`, `store_settings`: public SELECT of active rows only, through views/column projections that exclude `cost_price`; all writes admin-only.
 - `orders`, `order_items`, `order_status_history`, `inventory_adjustments`: **no anon access at all.** Guests create orders through a public server function that validates input, re-prices from the DB, and inserts with elevated privileges after its own checks. Order lookup requires order number **plus** the mobile number used at checkout, served by a server function that returns only that order — no enumeration, no listing.
 - Admin reads/writes of orders, products, inventory and settings require `has_role()` server-side; route gating is UX only.
+- **Staff role**: staff may read/manage orders (incl. status changes) and inventory (stock adjustments), but server functions strip `cost_price` from their product reads and reject store-settings writes, product cost edits, CSV cost columns and any user/role management. Admin has full access.
 - Validation: zod schemas shared between the form and the server function (name, mobile format, optional email, notes length, quantities).
 
 ## 5. Storage
@@ -97,8 +98,11 @@ Products export with the identical column set (UTF-8 BOM, CRLF, quoted fields) s
 - Concurrent orders on the last unit — resolved by server-side re-validation and atomic decrements.
 - Deleting a product used by past orders is prevented in favour of deactivation, preserving history.
 
-## 13. To confirm
+## 13. Decisions locked for V1
 
-1. Are order-number lookups by order number + mobile acceptable, or should the confirmation page be link-only (no lookup form)?
-2. Should the CSV importer be allowed to auto-create unknown categories, or always reject those rows?
-3. Any real product data to seed, or proceed with ~30 sample mini-mart products the admin later replaces via import?
+1. Order lookup form (order number + mobile) ships on the confirmation page; it returns only the single matching order.
+2. Unknown categories in a CSV import may be created, but only after explicit admin confirmation in the preview step.
+3. Seed ~30 realistic sample mini-mart products across the 7 categories as test data, replaceable later via CSV import.
+4. Logo: use the uploaded official logo as-is if provided; otherwise the store name renders as text fallback, replaceable in Admin Settings.
+
+Every phase ends with a regression pass on the previously completed phases, closing with the full V1 acceptance flow (browse → cart → pickup checkout → order → admin status updates → customer sees status; plus cancel-restock, product create, CSV import/export, order lookup and security checks).
