@@ -115,7 +115,7 @@ export const setOrderStatus = createServerFn({ method: "POST" })
     const { error } = await context.supabase.rpc("admin_change_order_status", {
       p_order_id: data.id,
       p_next: data.status,
-      p_note: data.note ?? null,
+      p_note: data.note ?? "",
     });
     if (error) {
       if (error.message?.includes("INVALID_TRANSITION")) {
@@ -136,7 +136,7 @@ export const cancelOrder = createServerFn({ method: "POST" })
     await assertAdmin(context as Ctx);
     const { error } = await context.supabase.rpc("admin_cancel_order", {
       p_order_id: data.id,
-      p_note: data.note ?? null,
+      p_note: data.note ?? "",
     });
     if (error) {
       if (error.message?.includes("NOT_CANCELLABLE")) {
@@ -290,7 +290,7 @@ export const adjustStock = createServerFn({ method: "POST" })
     const { error } = await context.supabase.rpc("admin_adjust_stock", {
       p_product_id: data.product_id,
       p_change: data.change,
-      p_note: data.note ?? null,
+      p_note: data.note ?? "",
     });
     if (error) {
       return { ok: false as const, error: "That adjustment would put stock below zero." };
@@ -348,7 +348,17 @@ export const saveSettings = createServerFn({ method: "POST" })
     await assertAdmin(context as Ctx);
     const { error } = await context.supabase
       .from("store_settings")
-      .update({ ...data, updated_at: new Date().toISOString() })
+      .update({
+        store_name: data.store_name,
+        logo_url: data.logo_url || null,
+        description: data.description || null,
+        phone: data.phone || null,
+        email: data.email || null,
+        pickup_instructions: data.pickup_instructions || null,
+        currency: data.currency,
+        low_stock_threshold: data.low_stock_threshold,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", true);
     if (error) return { ok: false as const, error: error.message };
     return { ok: true as const };
