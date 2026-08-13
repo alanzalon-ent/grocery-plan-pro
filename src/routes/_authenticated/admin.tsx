@@ -1,0 +1,104 @@
+import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { LogOut } from "lucide-react";
+import { getAdminSession } from "@/lib/admin.functions";
+import { supabase } from "@/integrations/supabase/client";
+import { StoreLogo } from "@/components/store/StoreShell";
+import { Button } from "@/components/ui/button";
+
+const NAV = [
+  { to: "/admin", label: "Dashboard", exact: true },
+  { to: "/admin/orders", label: "Orders", exact: false },
+  { to: "/admin/products", label: "Products", exact: false },
+  { to: "/admin/inventory", label: "Inventory", exact: false },
+  { to: "/admin/data", label: "Import / Export", exact: false },
+  { to: "/admin/settings", label: "Settings", exact: false },
+] as const;
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({
+    meta: [
+      { title: "Store Admin | De Silva Mini Mart" },
+      { name: "description", content: "Manage orders, products, and inventory for De Silva Mini Mart." },
+      { property: "og:title", content: "Store Admin | De Silva Mini Mart" },
+      { property: "og:description", content: "Internal store management dashboard." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: AdminLayout,
+});
+
+function AdminLayout() {
+  const navigate = useNavigate();
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-session"],
+    queryFn: () => getAdminSession(),
+    retry: false,
+  });
+
+  if (isLoading) {
+    return <div className="p-10 text-sm text-muted-foreground">Checking your access…</div>;
+  }
+
+  if (!data?.isAdmin) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <div className="max-w-sm rounded-2xl border border-border bg-card p-8 text-center">
+          <h1 className="text-xl font-700">Admin access required</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            This account is not authorised to manage the store.
+          </p>
+          <Button
+            className="mt-6 rounded-full"
+            onClick={async () => {
+              await supabase.auth.signOut();
+              navigate({ to: "/admin/login" });
+            }}
+          >
+            Sign out
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-accent/30">
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
+          <Link to="/" className="flex items-center gap-2">
+            <StoreLogo className="h-9 w-9" />
+            <span className="font-display font-700 text-primary">Store Admin</span>
+          </Link>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto gap-2"
+            onClick={async () => {
+              await supabase.auth.signOut();
+              navigate({ to: "/admin/login" });
+            }}
+          >
+            <LogOut className="size-4" /> Sign out
+          </Button>
+        </div>
+        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2">
+          {NAV.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              activeOptions={{ exact: item.exact }}
+              activeProps={{ className: "bg-primary text-primary-foreground" }}
+              className="rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-foreground/75 hover:bg-accent"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      </header>
+      <main className="mx-auto max-w-7xl px-4 py-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
