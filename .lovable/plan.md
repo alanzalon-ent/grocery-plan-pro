@@ -17,8 +17,8 @@ Fresh TanStack Start + React 19 + TypeScript template. Tailwind v4, shadcn/ui, l
 
 ## 3. Database schema (one Phase 1 migration)
 
-- `profiles` — id (= auth.users), full_name, email  (admin staff only in V1)
-- `user_roles` — user_id, role enum('admin','staff'); separate table + `has_role()` security-definer function
+- `profiles` — id (= auth.users), full_name, email, created_at  (admin users only in V1)
+- `user_roles` — user_id, role enum('admin') — the only role in V1; separate table + `has_role(auth.uid(),'admin')` security-definer function
 - `categories` — name, slug (unique), sort_order, is_active
 - `products` — name, slug (unique), sku (unique), barcode, category_id, description, price, cost_price, stock_qty, unit, image_url, is_active, timestamps
 - `orders` — id (uuid PK), order_number (unique, `DSM-YYYYMMDD-####`), customer_name, mobile, email (nullable), notes, fulfillment_method ('pickup'), status enum, subtotal, total, idempotency_key (unique), created_at
@@ -38,7 +38,7 @@ Each `CREATE TABLE` is followed by explicit GRANTs, then RLS enable, then polici
 - `products`, `categories`, `store_settings`: public SELECT of active rows only, through views/column projections that exclude `cost_price`; all writes admin-only.
 - `orders`, `order_items`, `order_status_history`, `inventory_adjustments`: **no anon access at all.** Guests create orders through a public server function that validates input, re-prices from the DB, and inserts with elevated privileges after its own checks. Order lookup requires order number **plus** the mobile number used at checkout, served by a server function that returns only that order — no enumeration, no listing.
 - Admin reads/writes of orders, products, inventory and settings require `has_role()` server-side; route gating is UX only.
-- **Staff role**: staff may read/manage orders (incl. status changes) and inventory (stock adjustments), but server functions strip `cost_price` from their product reads and reject store-settings writes, product cost edits, CSV cost columns and any user/role management. Admin has full access.
+- **Only two audiences exist: guest customers and admins.** No staff role, staff permissions, staff UI or staff-specific logic anywhere. Every admin read/write (orders, products, categories, inventory, import/export, settings) is gated by `has_role(auth.uid(),'admin')` in RLS policies and re-checked inside server functions; `/admin/*` route guards are a UX layer only, never the security boundary.
 - Validation: zod schemas shared between the form and the server function (name, mobile format, optional email, notes length, quantities).
 
 ## 5. Storage
@@ -67,7 +67,7 @@ Reusable components: StoreLogo, ProductCard, ProductGrid, QuantityStepper, Price
 - **Inventory** — product, SKU, current stock, low-stock indicator, active flag, manual stock adjustment with reason logged to `inventory_adjustments`.
 - **Import / Export** — see below.
 - **Settings** — store name, logo, description, contact number, email, pickup instructions, currency, low-stock threshold.
-- `/admin/login` for staff sign-in; unauthenticated or non-admin users are redirected out.
+- `/admin/login` for admin sign-in; unauthenticated users and signed-in users without the admin role are redirected out and blocked server-side.
 
 ## 8. Order & inventory flow
 
