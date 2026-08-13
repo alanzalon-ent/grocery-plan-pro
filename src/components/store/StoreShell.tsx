@@ -1,0 +1,157 @@
+import * as React from "react";
+import { Link } from "@tanstack/react-router";
+import { Menu, Search, ShoppingBasket, X } from "lucide-react";
+import logo from "@/assets/desilva-logo.png";
+import { useCart } from "@/lib/cart";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+const NAV = [
+  { to: "/", label: "Home" },
+  { to: "/shop", label: "Shop" },
+  { to: "/orders", label: "Track Order" },
+  { to: "/about", label: "Visit Us" },
+] as const;
+
+export function StoreLogo({ className = "h-11 w-11" }: { className?: string }) {
+  return (
+    <img
+      src={logo}
+      alt="De Silva Mini Mart logo"
+      className={`${className} rounded-full object-contain`}
+      width={64}
+      height={64}
+    />
+  );
+}
+
+export function StoreShell({
+  children,
+  storeName = "De Silva Mini Mart",
+  phone,
+  email,
+  pickupInstructions,
+}: {
+  children: React.ReactNode;
+  storeName?: string;
+  phone?: string | null;
+  email?: string | null;
+  pickupInstructions?: string | null;
+}) {
+  const { count } = useCart();
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <div className="bg-primary px-4 py-2 text-center text-xs font-medium text-primary-foreground">
+        Your Daily Essentials, Always Here — order online, pick up in store.
+      </div>
+
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 backdrop-blur">
+        <div className="mx-auto flex h-18 max-w-6xl items-center gap-3 px-4 py-3">
+          <Link to="/" className="flex items-center gap-3">
+            <StoreLogo />
+            <span className="font-display text-lg leading-tight font-700 text-primary sm:text-xl">
+              {storeName}
+            </span>
+          </Link>
+
+          <nav className="ml-auto hidden items-center gap-1 md:flex">
+            {NAV.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="rounded-full px-4 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-accent-foreground"
+                activeProps={{ className: "bg-accent text-accent-foreground" }}
+                activeOptions={{ exact: item.to === "/" }}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-2 md:ml-2">
+            <Button asChild variant="outline" size="icon" className="md:hidden" aria-label="Search products">
+              <Link to="/shop">
+                <Search className="size-4" />
+              </Link>
+            </Button>
+            <Button asChild className="relative gap-2 rounded-full">
+              <Link to="/cart">
+                <ShoppingBasket className="size-4" />
+                <span className="hidden sm:inline">Basket</span>
+                {count > 0 && (
+                  <Badge className="absolute -top-2 -right-2 h-5 min-w-5 justify-center rounded-full bg-highlight px-1.5 text-highlight-foreground">
+                    {count}
+                  </Badge>
+                )}
+              </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              aria-label="Toggle menu"
+              onClick={() => setOpen((v) => !v)}
+            >
+              {open ? <X className="size-5" /> : <Menu className="size-5" />}
+            </Button>
+          </div>
+        </div>
+
+        {open && (
+          <nav className="border-t border-border bg-card px-4 py-2 md:hidden">
+            {NAV.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </header>
+
+      <main className="flex-1">{children}</main>
+
+      <footer className="mt-16 border-t border-border bg-primary text-primary-foreground">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <div className="flex items-center gap-3">
+              <StoreLogo className="h-12 w-12 bg-primary-foreground/10" />
+              <span className="font-display text-lg font-700">{storeName}</span>
+            </div>
+            <p className="mt-3 text-sm text-primary-foreground/80">
+              Your neighbourhood mini mart for daily essentials. Reserve your basket online and collect
+              it at the counter.
+            </p>
+          </div>
+          <div>
+            <h2 className="font-display text-base">Store pickup</h2>
+            <p className="mt-3 text-sm whitespace-pre-line text-primary-foreground/80">
+              {pickupInstructions ?? "Bring your order number to the counter to collect and pay."}
+            </p>
+          </div>
+          <div>
+            <h2 className="font-display text-base">Get in touch</h2>
+            <ul className="mt-3 space-y-1.5 text-sm text-primary-foreground/80">
+              {phone && <li>Phone: {phone}</li>}
+              {email && <li>Email: {email}</li>}
+              <li>
+                <Link to="/orders" className="underline underline-offset-4">
+                  Track an existing order
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-primary-foreground/15 px-4 py-4 text-center text-xs text-primary-foreground/70">
+          © {new Date().getFullYear()} {storeName}. All rights reserved.
+        </div>
+      </footer>
+    </div>
+  );
+}
