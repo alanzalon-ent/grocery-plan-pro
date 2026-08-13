@@ -23,7 +23,7 @@ Admin (gated): `/admin/login` (public) · `/admin` dashboard · `/admin/orders` 
 - `user_roles` — user_id, role `app_role` enum (**only** `'admin'`), unique(user_id, role) + `has_role(_user_id, _role)` security-definer function
 - `categories` — id, name, slug unique, sort_order, is_active, created_at
 - `products` — id, name, slug unique, sku unique, barcode, category_id → categories, description, price, cost_price, stock_qty (>=0 check), unit, image_url, is_active, created_at, updated_at
-- `orders` — id, order_number unique (`DSM-YYYYMMDD-####`), customer_name, mobile, email, notes, fulfillment_method (`'pickup'`), status `order_status` enum (pending/confirmed/preparing/ready/completed/cancelled), subtotal, total, idempotency_key unique, created_at
+- `orders` — id, order_number unique (`DSM-YYYYMMDD-####`), access_token unique (unguessable, `gen_random_bytes`-derived, generated at creation), customer_name, mobile, email, notes, fulfillment_method (`'pickup'`), status `order_status` enum (pending/confirmed/preparing/ready/completed/cancelled), subtotal, total, cancelled_at, idempotency_key unique, created_at
 - `order_items` — id, order_id → orders (cascade), product_id → products (SET NULL) + snapshots product_name, sku, unit, unit_price, quantity, line_total
 - `order_status_history` — id, order_id, status, note, changed_by, created_at
 - `inventory_adjustments` — id, product_id, change_qty, reason enum(order/cancel/manual/import), order_id, created_by, note, created_at
