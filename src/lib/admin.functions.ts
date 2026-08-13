@@ -15,6 +15,11 @@ async function assertAdmin(context: Ctx) {
 export const getAdminSession = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    // Grants/revokes the admin role based on the allowlist + confirmed email.
+    const { data: claimed } = await context.supabase.rpc("claim_admin_access");
+    if (typeof claimed === "boolean") {
+      return { isAdmin: claimed, userId: context.userId };
+    }
     const { data } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "admin",
