@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { Menu, Search, ShoppingBasket, X } from "lucide-react";
-import logo from "@/assets/desilva-logo.png";
+import { LOGO_URL } from "@/lib/brand";
 import { useCart } from "@/lib/cart";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ const NAV = [
 export function StoreLogo({ className = "h-11 w-11" }: { className?: string }) {
   return (
     <img
-      src={logo}
+      src={LOGO_URL}
       alt="De Silva Mini Mart logo"
       className={`${className} rounded-full object-contain`}
       width={64}
