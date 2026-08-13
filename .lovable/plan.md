@@ -92,7 +92,25 @@ Export: UTF-8 with BOM, CRLF, RFC-quoted fields so files open cleanly in Excel; 
 
 ## 10. Order system
 
-Server function order: validate customer input → reload products → reject inactive/out-of-stock/over-stock lines → recompute unit prices, subtotal and total from the DB → generate `DSM-YYYYMMDD-####` from a per-day server-side sequence → insert order → insert snapshot items → deduct stock atomically → write inventory adjustments → write the first status history row → return the order number. Duplicate submissions are stopped by the unique `idempotency_key` plus a disabled submit button. Status flow Pending → Confirmed → Preparing → Ready for Pickup → Completed, with Cancelled available; each transition appends to `order_status_history`. Snapshots keep historical orders unchanged when products are later edited.
+**Placement** — validate customer input → reload products → reject inactive/out-of-stock/over-stock lines → recompute unit prices, subtotal and total from the DB → allocate the order number → generate `access_token` → insert order → insert snapshot items → deduct stock atomically → write inventory adjustments → write the first status history row (`pending`) → return order number + token. Duplicate submissions are stopped by the unique `idempotency_key` plus a disabled submit button. Snapshots keep historical orders unchanged when products are later edited.
+
+**Order numbering (concurrency-safe)** — `DSM-YYYYMMDD-####`, allocated by a security-definer SQL function that does a single atomic upsert on `order_counters`:
+`INSERT INTO order_counters(order_date,last_seq) VALUES (current_date,1) ON CONFLICT (order_date) DO UPDATE SET last_seq = order_counters.last_seq + 1 RETURNING last_seq`, formatted to four digits. The row lock serializes concurrent inserts, and `order_number` also carries a UNIQUE constraint as a backstop. Two simultaneous orders can never receive the same number; no client-side or read-then-write counting.
+
+**Status transitions (validated server-side)** — one transition table is the single source of truth:
+
+```text
+pending   -> confirmed | cancelled
+confirmed -> preparing | cancelled
+preparing -> ready     | cancelled
+ready     -> completed | cancelled
+completed -> (terminal)
+cancelled -> (terminal)
+```
+
+The change-status server function loads the order `FOR UPDATE`, checks that `(current, next)` is in the table, and rejects anything else — `pending → completed`, `completed → cancelled`, `cancelled → completed`, or any repeat of the current status — with a clear error and no writes. Admin UI only offers legal next states, but the server is the enforcement point. Every accepted transition writes an `order_status_history` row (status, note, changed_by, timestamp) in the same transaction.
+
+**Cancellation (idempotent, restock exactly once)** — cancellation runs in one transaction: lock the order row, verify the current status is one of pending/confirmed/preparing/ready; if it is already `cancelled`, `completed`, or otherwise ineligible, reject immediately with **no inventory change**. Otherwise, in order: set status to `cancelled` and stamp `cancelled_at` with a guarded update (`WHERE status <> 'cancelled'`) — a zero-row result means another request won the race and this one aborts; restore each line's exact quantity from the `order_items` snapshot; write one `inventory_adjustments` row per line with reason `cancel` and the `order_id`; write the `order_status_history` row. Because `cancelled` is terminal and the status guard plus the row lock are inside the same transaction, no order can be cancelled or restocked twice. A safety net check confirms no prior `cancel` adjustment exists for the order before restocking.
 
 ## 11. Security review
 
