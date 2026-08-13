@@ -61,7 +61,7 @@ Reusable components: StoreLogo, ProductCard, ProductGrid, QuantityStepper, Price
 
 ## 7. Admin experience
 
-- **Login** — email/password sign-in; non-admins are rejected.
+- **Login** — email/password sign-in only. **No admin signup, no self-service registration, no "first user becomes admin".** The initial admin is created by the project owner through a controlled setup step (see §4a); afterwards `/admin/login` is plain authentication. A signed-in user without the `admin` role gets no admin access and is signed out of the admin area.
 - **Dashboard** — total orders, pending, confirmed, ready for pickup, completed, total products, low-stock count, recent orders.
 - **Orders** — list (number, customer, mobile, total, pickup, date/time, status) + detail with items and status changer; cancellation restores stock; every change writes history.
 - **Products** — create/edit/activate/deactivate/soft-delete, image upload, price, cost price, stock, category, SKU, barcode, unit, description.
