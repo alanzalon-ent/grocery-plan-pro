@@ -18,18 +18,55 @@ export const Route = createFileRoute("/product/$slug")({
     void context.queryClient.ensureQueryData(storefrontQuery);
     return result;
   },
-  head: ({ loaderData }) => {
-    const name = loaderData?.product?.name ?? "Product";
+  head: ({ params, loaderData }) => {
+    const product = loaderData?.product;
+    const name = product?.name ?? "Product";
     const description =
-      loaderData?.product?.description ??
-      `Reserve ${name} at De Silva Mini Mart and pick it up in store.`;
+      product?.description ?? `Reserve ${name} at De Silva Mini Mart and pick it up in store.`;
+    const url = `https://grocery-plan-pro.lovable.app/product/${params.slug}`;
     return {
       meta: [
         { title: `${name} | De Silva Mini Mart` },
         { name: "description", content: description.slice(0, 155) },
         { property: "og:title", content: `${name} | De Silva Mini Mart` },
         { property: "og:description", content: description.slice(0, 155) },
+        { property: "og:type", content: "product" },
+        { property: "og:url", content: url },
+        ...(product?.image_url
+          ? [
+              { property: "og:image", content: product.image_url },
+              { name: "twitter:image", content: product.image_url },
+            ]
+          : []),
       ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: product
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "Product",
+                name: product.name,
+                description: description.slice(0, 300),
+                sku: product.sku,
+                ...(product.image_url ? { image: product.image_url } : {}),
+                brand: { "@type": "Brand", name: "De Silva Mini Mart" },
+                offers: {
+                  "@type": "Offer",
+                  url,
+                  priceCurrency: "PHP",
+                  price: (product.price_cents / 100).toFixed(2),
+                  availability:
+                    product.stock_qty > 0
+                      ? "https://schema.org/InStock"
+                      : "https://schema.org/OutOfStock",
+                  availableDeliveryMethod: "https://schema.org/OnSitePickup",
+                },
+              }),
+            },
+          ]
+        : [],
     };
   },
   component: ProductPage,
