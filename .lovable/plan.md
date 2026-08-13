@@ -27,7 +27,8 @@ Admin (gated): `/admin/login` (public) · `/admin` dashboard · `/admin/orders` 
 - `order_items` — id, order_id → orders (cascade), product_id → products (SET NULL) + snapshots product_name, sku, unit, unit_price, quantity, line_total
 - `order_status_history` — id, order_id, status, note, changed_by, created_at
 - `inventory_adjustments` — id, product_id, change_qty, reason enum(order/cancel/manual/import), order_id, created_by, note, created_at
-- `store_settings` — single row: store_name ("De Silva Mini Mart"), logo_url, description, phone, email, pickup_instructions, currency ("PHP"), low_stock_threshold (5)
+- `store_settings` — single row split into public fields (store_name "De Silva Mini Mart", logo_url, description, phone, email, pickup_instructions, currency "PHP") and admin-only fields (low_stock_threshold 5, plus any future internal config). The storefront never needs the threshold — low-stock badges are admin-only — so it is not part of the public projection.
+- `order_counters` — order_date (PK), last_seq — the atomic per-day counter behind order numbers
 
 Indexes: products(category_id, is_active), products(slug), products(sku), products(barcode), text search on product name; orders(status, created_at desc), orders(order_number), orders(mobile); order_items(order_id); inventory_adjustments(product_id, created_at desc).
 
