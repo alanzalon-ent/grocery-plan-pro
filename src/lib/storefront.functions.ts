@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const PRODUCT_COLUMNS =
   "id, name, slug, sku, description, price_cents, stock_qty, unit, image_url, category_id";
