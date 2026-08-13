@@ -18,6 +18,7 @@ import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AccountAuthRouteImport } from './routes/account.auth'
+import { Route as AccountResetPasswordRouteImport } from './routes/account.reset-password'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as OrderOrderNumberRouteImport } from './routes/order.$orderNumber'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
@@ -70,6 +71,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
 const AccountAuthRoute = AccountAuthRouteImport.update({
   id: '/account/auth',
   path: '/account/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountResetPasswordRoute = AccountResetPasswordRouteImport.update({
+  id: '/account/reset-password',
+  path: '/account/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/account/auth': typeof AccountAuthRoute
+  '/account/reset-password': typeof AccountResetPasswordRoute
   '/admin/login': typeof AdminLoginRoute
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRoute
   '/shop': typeof ShopRoute
   '/account/auth': typeof AccountAuthRoute
+  '/account/reset-password': typeof AccountResetPasswordRoute
   '/admin/login': typeof AdminLoginRoute
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -170,6 +178,7 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/account/auth': typeof AccountAuthRoute
+  '/account/reset-password': typeof AccountResetPasswordRoute
   '/admin/login': typeof AdminLoginRoute
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/admin'
     | '/account/auth'
+    | '/account/reset-password'
     | '/admin/login'
     | '/order/$orderNumber'
     | '/product/$slug'
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/shop'
     | '/account/auth'
+    | '/account/reset-password'
     | '/admin/login'
     | '/order/$orderNumber'
     | '/product/$slug'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/_authenticated/admin'
     | '/account/auth'
+    | '/account/reset-password'
     | '/admin/login'
     | '/order/$orderNumber'
     | '/product/$slug'
@@ -249,6 +261,7 @@ export interface RootRouteChildren {
   OrdersRoute: typeof OrdersRoute
   ShopRoute: typeof ShopRoute
   AccountAuthRoute: typeof AccountAuthRoute
+  AccountResetPasswordRoute: typeof AccountResetPasswordRoute
   AdminLoginRoute: typeof AdminLoginRoute
   OrderOrderNumberRoute: typeof OrderOrderNumberRoute
   ProductSlugRoute: typeof ProductSlugRoute
@@ -317,6 +330,13 @@ declare module '@tanstack/react-router' {
       path: '/account/auth'
       fullPath: '/account/auth'
       preLoaderRoute: typeof AccountAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/reset-password': {
+      id: '/account/reset-password'
+      path: '/account/reset-password'
+      fullPath: '/account/reset-password'
+      preLoaderRoute: typeof AccountResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/login': {
@@ -426,6 +446,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRoute: OrdersRoute,
   ShopRoute: ShopRoute,
   AccountAuthRoute: AccountAuthRoute,
+  AccountResetPasswordRoute: AccountResetPasswordRoute,
   AdminLoginRoute: AdminLoginRoute,
   OrderOrderNumberRoute: OrderOrderNumberRoute,
   ProductSlugRoute: ProductSlugRoute,
