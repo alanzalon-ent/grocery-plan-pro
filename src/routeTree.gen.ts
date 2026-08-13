@@ -16,6 +16,7 @@ import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as ShopRouteImport } from './routes/shop'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AccountAuthRouteImport } from './routes/account.auth'
 import { Route as AccountResetPasswordRouteImport } from './routes/account.reset-password'
@@ -63,6 +64,11 @@ const OrdersRoute = OrdersRouteImport.update({
 const ShopRoute = ShopRouteImport.update({
   id: '/shop',
   path: '/shop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/orders': typeof OrdersRoute
   '/shop': typeof ShopRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/account/auth': typeof AccountAuthRoute
   '/account/reset-password': typeof AccountResetPasswordRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/orders': typeof OrdersRoute
   '/shop': typeof ShopRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/account/auth': typeof AccountAuthRoute
   '/account/reset-password': typeof AccountResetPasswordRoute
   '/admin/login': typeof AdminLoginRoute
@@ -194,6 +202,7 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/orders': typeof OrdersRoute
   '/shop': typeof ShopRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/account/auth': typeof AccountAuthRoute
   '/account/reset-password': typeof AccountResetPasswordRoute
@@ -218,6 +227,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/orders'
     | '/shop'
+    | '/sitemap.xml'
     | '/admin'
     | '/account/auth'
     | '/account/reset-password'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/orders'
     | '/shop'
+    | '/sitemap.xml'
     | '/account/auth'
     | '/account/reset-password'
     | '/admin/login'
@@ -262,6 +273,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/orders'
     | '/shop'
+    | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/account/auth'
     | '/account/reset-password'
@@ -286,6 +298,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   OrdersRoute: typeof OrdersRoute
   ShopRoute: typeof ShopRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   AccountAuthRoute: typeof AccountAuthRoute
   AccountResetPasswordRoute: typeof AccountResetPasswordRoute
   AdminLoginRoute: typeof AdminLoginRoute
@@ -342,6 +355,13 @@ declare module '@tanstack/react-router' {
       path: '/shop'
       fullPath: '/shop'
       preLoaderRoute: typeof ShopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -489,6 +509,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   OrdersRoute: OrdersRoute,
   ShopRoute: ShopRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   AccountAuthRoute: AccountAuthRoute,
   AccountResetPasswordRoute: AccountResetPasswordRoute,
   AdminLoginRoute: AdminLoginRoute,
