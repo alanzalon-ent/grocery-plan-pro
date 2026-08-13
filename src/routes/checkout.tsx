@@ -1,10 +1,12 @@
 import * as React from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { storefrontQuery } from "@/lib/storefront-query";
 import { placeOrder } from "@/lib/storefront.functions";
+import { getMyProfile } from "@/lib/account.functions";
+import { useSession } from "@/lib/use-session";
 import { StoreShell } from "@/components/store/StoreShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
