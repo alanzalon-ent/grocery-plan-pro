@@ -17,6 +17,7 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AccountAuthRouteImport } from './routes/account.auth'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as OrderOrderNumberRouteImport } from './routes/order.$orderNumber'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
@@ -65,6 +66,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AccountAuthRoute = AccountAuthRouteImport.update({
+  id: '/account/auth',
+  path: '/account/auth',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/admin/login',
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/orders': typeof OrdersRoute
   '/shop': typeof ShopRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/account/auth': typeof AccountAuthRoute
   '/admin/login': typeof AdminLoginRoute
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/orders': typeof OrdersRoute
   '/shop': typeof ShopRoute
+  '/account/auth': typeof AccountAuthRoute
   '/admin/login': typeof AdminLoginRoute
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/orders': typeof OrdersRoute
   '/shop': typeof ShopRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/account/auth': typeof AccountAuthRoute
   '/admin/login': typeof AdminLoginRoute
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -181,6 +190,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/shop'
     | '/admin'
+    | '/account/auth'
     | '/admin/login'
     | '/order/$orderNumber'
     | '/product/$slug'
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/orders'
     | '/shop'
+    | '/account/auth'
     | '/admin/login'
     | '/order/$orderNumber'
     | '/product/$slug'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/shop'
     | '/_authenticated/admin'
+    | '/account/auth'
     | '/admin/login'
     | '/order/$orderNumber'
     | '/product/$slug'
@@ -236,6 +248,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   OrdersRoute: typeof OrdersRoute
   ShopRoute: typeof ShopRoute
+  AccountAuthRoute: typeof AccountAuthRoute
   AdminLoginRoute: typeof AdminLoginRoute
   OrderOrderNumberRoute: typeof OrderOrderNumberRoute
   ProductSlugRoute: typeof ProductSlugRoute
@@ -298,6 +311,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/account/auth': {
+      id: '/account/auth'
+      path: '/account/auth'
+      fullPath: '/account/auth'
+      preLoaderRoute: typeof AccountAuthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/admin/login': {
       id: '/admin/login'
@@ -405,6 +425,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   OrdersRoute: OrdersRoute,
   ShopRoute: ShopRoute,
+  AccountAuthRoute: AccountAuthRoute,
   AdminLoginRoute: AdminLoginRoute,
   OrderOrderNumberRoute: OrderOrderNumberRoute,
   ProductSlugRoute: ProductSlugRoute,
