@@ -36,6 +36,26 @@ export const Route = createFileRoute("/shop")({
         property: "og:description",
         content: "Live stock counts on every daily essential. Reserve online, pick up in store.",
       },
+      { property: "og:url", content: "https://grocery-plan-pro.lovable.app/shop" },
+    ],
+    links: [{ rel: "canonical", href: "https://grocery-plan-pro.lovable.app/shop" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: "Shop Groceries | De Silva Mini Mart",
+          url: "https://grocery-plan-pro.lovable.app/shop",
+          description:
+            "Grocery catalog at De Silva Mini Mart: rice, canned goods, snacks, beverages, household and personal care.",
+          isPartOf: {
+            "@type": "WebSite",
+            name: "De Silva Mini Mart",
+            url: "https://grocery-plan-pro.lovable.app",
+          },
+        }),
+      },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(storefrontQuery),
