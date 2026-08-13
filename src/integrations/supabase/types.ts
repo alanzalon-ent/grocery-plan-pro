@@ -14,16 +14,438 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      categories: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      inventory_adjustments: {
+        Row: {
+          change_qty: number
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          order_id: string | null
+          product_id: string | null
+          reason: Database["public"]["Enums"]["adjustment_reason"]
+        }
+        Insert: {
+          change_qty: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          order_id?: string | null
+          product_id?: string | null
+          reason: Database["public"]["Enums"]["adjustment_reason"]
+        }
+        Update: {
+          change_qty?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          order_id?: string | null
+          product_id?: string | null
+          reason?: Database["public"]["Enums"]["adjustment_reason"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_adjustments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_adjustments_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_counters: {
+        Row: {
+          last_seq: number
+          order_date: string
+        }
+        Insert: {
+          last_seq?: number
+          order_date: string
+        }
+        Update: {
+          last_seq?: number
+          order_date?: string
+        }
+        Relationships: []
+      }
+      order_items: {
+        Row: {
+          id: string
+          line_total_cents: number
+          order_id: string
+          product_id: string | null
+          product_name: string
+          quantity: number
+          sku: string | null
+          unit: string | null
+          unit_price_cents: number
+        }
+        Insert: {
+          id?: string
+          line_total_cents: number
+          order_id: string
+          product_id?: string | null
+          product_name: string
+          quantity: number
+          sku?: string | null
+          unit?: string | null
+          unit_price_cents: number
+        }
+        Update: {
+          id?: string
+          line_total_cents?: number
+          order_id?: string
+          product_id?: string | null
+          product_name?: string
+          quantity?: number
+          sku?: string | null
+          unit?: string | null
+          unit_price_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_status_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: string
+          note: string | null
+          order_id: string
+          status: Database["public"]["Enums"]["order_status"]
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          order_id: string
+          status: Database["public"]["Enums"]["order_status"]
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          order_id?: string
+          status?: Database["public"]["Enums"]["order_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          access_token: string
+          cancelled_at: string | null
+          created_at: string
+          customer_name: string
+          email: string | null
+          fulfillment_method: string
+          id: string
+          idempotency_key: string | null
+          mobile: string
+          notes: string | null
+          order_number: string
+          status: Database["public"]["Enums"]["order_status"]
+          subtotal_cents: number
+          total_cents: number
+        }
+        Insert: {
+          access_token: string
+          cancelled_at?: string | null
+          created_at?: string
+          customer_name: string
+          email?: string | null
+          fulfillment_method?: string
+          id?: string
+          idempotency_key?: string | null
+          mobile: string
+          notes?: string | null
+          order_number: string
+          status?: Database["public"]["Enums"]["order_status"]
+          subtotal_cents?: number
+          total_cents?: number
+        }
+        Update: {
+          access_token?: string
+          cancelled_at?: string | null
+          created_at?: string
+          customer_name?: string
+          email?: string | null
+          fulfillment_method?: string
+          id?: string
+          idempotency_key?: string | null
+          mobile?: string
+          notes?: string | null
+          order_number?: string
+          status?: Database["public"]["Enums"]["order_status"]
+          subtotal_cents?: number
+          total_cents?: number
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          barcode: string | null
+          category_id: string | null
+          cost_price_cents: number
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          price_cents: number
+          sku: string
+          slug: string
+          stock_qty: number
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          barcode?: string | null
+          category_id?: string | null
+          cost_price_cents?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          price_cents?: number
+          sku: string
+          slug: string
+          stock_qty?: number
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          barcode?: string | null
+          category_id?: string | null
+          cost_price_cents?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          price_cents?: number
+          sku?: string
+          slug?: string
+          stock_qty?: number
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      store_settings: {
+        Row: {
+          currency: string
+          description: string | null
+          email: string | null
+          id: boolean
+          logo_url: string | null
+          low_stock_threshold: number
+          phone: string | null
+          pickup_instructions: string | null
+          store_name: string
+          updated_at: string
+        }
+        Insert: {
+          currency?: string
+          description?: string | null
+          email?: string | null
+          id?: boolean
+          logo_url?: string | null
+          low_stock_threshold?: number
+          phone?: string | null
+          pickup_instructions?: string | null
+          store_name?: string
+          updated_at?: string
+        }
+        Update: {
+          currency?: string
+          description?: string | null
+          email?: string | null
+          id?: boolean
+          logo_url?: string | null
+          low_stock_threshold?: number
+          phone?: string | null
+          pickup_instructions?: string | null
+          store_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      admin_adjust_stock: {
+        Args: { p_change: number; p_note: string; p_product_id: string }
+        Returns: Json
+      }
+      admin_cancel_order: {
+        Args: { p_note: string; p_order_id: string }
+        Returns: Json
+      }
+      admin_change_order_status: {
+        Args: {
+          p_next: Database["public"]["Enums"]["order_status"]
+          p_note: string
+          p_order_id: string
+        }
+        Returns: Json
+      }
+      get_order_by_token: {
+        Args: { p_order_number: string; p_token: string }
+        Returns: Json
+      }
+      get_public_store_settings: { Args: never; Returns: Json }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: never; Returns: boolean }
+      lookup_order: {
+        Args: { p_mobile: string; p_order_number: string }
+        Returns: Json
+      }
+      next_order_number: { Args: never; Returns: string }
+      order_public_json: { Args: { p_order_id: string }; Returns: Json }
+      place_order: {
+        Args: {
+          p_customer_name: string
+          p_email: string
+          p_idempotency_key: string
+          p_items: Json
+          p_mobile: string
+          p_notes: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
-      [_ in never]: never
+      adjustment_reason: "order" | "cancel" | "manual" | "import"
+      app_role: "admin"
+      order_status:
+        | "pending"
+        | "confirmed"
+        | "preparing"
+        | "ready"
+        | "completed"
+        | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +572,17 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      adjustment_reason: ["order", "cancel", "manual", "import"],
+      app_role: ["admin"],
+      order_status: [
+        "pending",
+        "confirmed",
+        "preparing",
+        "ready",
+        "completed",
+        "cancelled",
+      ],
+    },
   },
 } as const
