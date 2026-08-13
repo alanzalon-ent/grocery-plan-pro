@@ -47,7 +47,7 @@ Cart → (if not signed in) Sign in / Create account → Checkout → Pickup ord
 
 - No public admin registration, no self-promotion: `user_roles` writes only via the allowlist path.
 - An admin cannot deactivate or remove their own row (prevents lockout).
-- Customers read only their own orders (RLS by `customer_id`); guests still use the order-number + token/mobile lookup for orders they placed before... (not applicable in V1.1 — all new orders are authenticated).
+- Customers read only their own orders (RLS by `customer_id`). The order-number + token lookup stays for confirmation links; all new orders belong to an account.
 - Cost price and low-stock threshold remain admin-only.
 - Checkout server function requires `requireSupabaseAuth`; the UI gate is UX only.
 
