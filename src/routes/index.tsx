@@ -8,22 +8,45 @@ import { Button } from "@/components/ui/button";
 import { STORE_TAGLINE } from "@/lib/brand";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "De Silva Mini Mart | Order Groceries for Store Pickup" },
-      {
-        name: "description",
-        content:
-          "Browse fresh groceries and daily essentials at De Silva Mini Mart, reserve your basket online, and pick it up in store. Browse freely, sign in to reserve.",
-      },
-      { property: "og:title", content: "De Silva Mini Mart | Order Groceries for Store Pickup" },
-      {
-        property: "og:description",
-        content: "Your daily essentials, always here. Reserve online, collect at the counter.",
-      },
-    ],
-  }),
   loader: ({ context }) => context.queryClient.ensureQueryData(storefrontQuery),
+  head: ({ loaderData }) => {
+    const settings = loaderData?.settings;
+    return {
+      meta: [
+        { title: "De Silva Mini Mart | Order Groceries for Store Pickup" },
+        {
+          name: "description",
+          content:
+            "Browse fresh groceries and daily essentials at De Silva Mini Mart, reserve your basket online, and pick it up in store. Browse freely, sign in to reserve.",
+        },
+        { property: "og:title", content: "De Silva Mini Mart | Order Groceries for Store Pickup" },
+        {
+          property: "og:description",
+          content: "Your daily essentials, always here. Reserve online, collect at the counter.",
+        },
+        { property: "og:url", content: "https://grocery-plan-pro.lovable.app/" },
+      ],
+      links: [{ rel: "canonical", href: "https://grocery-plan-pro.lovable.app/" }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "GroceryStore",
+            name: settings?.store_name ?? "De Silva Mini Mart",
+            url: "https://grocery-plan-pro.lovable.app/",
+            description:
+              settings?.description ??
+              "A neighbourhood mini mart stocking daily essentials, available to reserve online for store pickup.",
+            ...(settings?.phone ? { telephone: settings.phone } : {}),
+            ...(settings?.email ? { email: settings.email } : {}),
+            currenciesAccepted: "PHP",
+            paymentAccepted: "Cash",
+          }),
+        },
+      ],
+    };
+  },
   component: Home,
 });
 
