@@ -62,10 +62,28 @@ export const updateMyProfile = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+export type MyOrder = {
+  order_number: string;
+  status: string;
+  customer_name: string;
+  notes: string | null;
+  fulfillment_method: string;
+  subtotal_cents: number;
+  total_cents: number;
+  created_at: string;
+  items: Array<{
+    product_name: string;
+    unit: string | null;
+    quantity: number;
+    unit_price_cents: number;
+    line_total_cents: number;
+  }>;
+};
+
 export const getMyOrders = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase.rpc("my_orders");
-    if (error) return { orders: [] as unknown[] };
-    return { orders: (data ?? []) as unknown[] };
+    const orders: MyOrder[] = error ? [] : ((data ?? []) as unknown as MyOrder[]);
+    return { orders };
   });
