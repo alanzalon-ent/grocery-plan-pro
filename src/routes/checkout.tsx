@@ -128,6 +128,43 @@ function Checkout() {
     );
   }
 
+  if (!sessionLoading && !user) {
+    return (
+      <StoreShell storeName={store.settings?.store_name}>
+        <div className="mx-auto max-w-lg px-4 py-20 text-center">
+          <h1 className="font-display text-2xl font-700 text-primary">Sign in to reserve your basket</h1>
+          <p className="mt-2 text-muted-foreground">
+            An account keeps your details ready and lets you follow every pickup order. Your basket is
+            saved.
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <Button asChild className="rounded-full">
+              <Link to="/account/auth" search={{ redirect: "/checkout", mode: "signin" }}>
+                Sign in
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="rounded-full">
+              <Link to="/account/auth" search={{ redirect: "/checkout", mode: "signup" }}>
+                Create account
+              </Link>
+            </Button>
+          </div>
+          <p className="mt-6 text-sm text-muted-foreground">
+            <Link
+              to="/shop"
+              search={{ q: "", category: "", sort: "name" }}
+              className="underline underline-offset-4"
+            >
+              Keep browsing as a guest
+            </Link>
+          </p>
+        </div>
+      </StoreShell>
+    );
+  }
+
+
+
   return (
     <StoreShell
       storeName={store.settings?.store_name}
