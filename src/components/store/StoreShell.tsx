@@ -72,7 +72,7 @@ export function StoreShell({
 
           <div className="ml-auto flex items-center gap-2 md:ml-2">
             <Button asChild variant="outline" size="icon" className="md:hidden" aria-label="Search products">
-              <Link to="/shop">
+              <Link to="/shop" search={{ q: "", category: "", sort: "name" }}>
                 <Search className="size-4" />
               </Link>
             </Button>

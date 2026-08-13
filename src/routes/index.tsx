@@ -54,7 +54,7 @@ function Home() {
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button asChild size="lg" className="gap-2 rounded-full">
-                <Link to="/shop">
+                <Link to="/shop" search={{ q: "", category: "", sort: "name" }}>
                   Start shopping <ArrowRight className="size-4" />
                 </Link>
               </Button>
@@ -90,7 +90,7 @@ function Home() {
       <section className="mx-auto max-w-6xl px-4 pb-4">
         <div className="flex items-end justify-between gap-4">
           <h2 className="text-2xl font-700">Fresh on the shelves</h2>
-          <Link to="/shop" className="text-sm font-medium text-primary underline underline-offset-4">
+          <Link to="/shop" search={{ q: "", category: "", sort: "name" }} className="text-sm font-medium text-primary underline underline-offset-4">
             View all products
           </Link>
         </div>
