@@ -71,7 +71,7 @@ function AccountAuth() {
           toast.error(error.message);
           return;
         }
-        navigate({ to: destination });
+        navigate({ to: await resolveDestination(search.redirect, destination) });
       } else if (mode === "signup") {
         if (!/^(\+?63|0)?9\d{9}$/.test(form.mobile.replace(/[\s-]/g, ""))) {
           toast.error("Enter a valid PH mobile number, e.g. 09171234567.");
@@ -93,7 +93,7 @@ function AccountAuth() {
           return;
         }
         if (data.session) {
-          navigate({ to: destination });
+          navigate({ to: await resolveDestination(search.redirect, destination) });
           return;
         }
         setSent("confirm");
