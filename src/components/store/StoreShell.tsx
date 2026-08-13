@@ -97,6 +97,7 @@ export function StoreShell({
                 <Search className="size-4" />
               </Link>
             </Button>
+            <AccountButton />
             <Button asChild className="relative gap-2 rounded-full">
               <Link to="/cart">
                 <ShoppingBasket className="size-4" />
