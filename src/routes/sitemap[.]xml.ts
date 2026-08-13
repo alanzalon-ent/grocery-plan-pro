@@ -31,12 +31,15 @@ export const Route = createFileRoute("/sitemap.xml")({
           .limit(500);
 
         for (const p of products ?? []) {
-          entries.push({
+          const entry: SitemapEntry = {
             path: `/product/${p.slug}`,
-            lastmod: p.updated_at ? new Date(p.updated_at).toISOString().split("T")[0] : undefined,
             changefreq: "weekly",
             priority: "0.7",
-          });
+          };
+          if (p.updated_at) {
+            entry.lastmod = new Date(p.updated_at).toISOString().split("T")[0];
+          }
+          entries.push(entry);
         }
 
         const urls = entries.map((e) =>
