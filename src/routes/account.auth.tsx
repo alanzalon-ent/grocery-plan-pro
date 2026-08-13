@@ -36,6 +36,18 @@ function safePath(path: string) {
   return path.startsWith("/") && !path.startsWith("//") ? path : "/account";
 }
 
+/** Admins signing in through the storefront land on the admin dashboard. */
+async function resolveDestination(requested: string, fallback: string) {
+  if (requested) return fallback;
+  try {
+    const session = await getAdminSession();
+    if (session?.isAdmin) return "/admin";
+  } catch {
+    /* not an admin — stay on the customer path */
+  }
+  return fallback;
+}
+
 function AccountAuth() {
   const search = Route.useSearch();
   const navigate = useNavigate();
