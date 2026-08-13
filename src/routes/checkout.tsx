@@ -1,10 +1,12 @@
 import * as React from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { storefrontQuery } from "@/lib/storefront-query";
 import { placeOrder } from "@/lib/storefront.functions";
+import { getMyProfile } from "@/lib/account.functions";
+import { useSession } from "@/lib/use-session";
 import { StoreShell } from "@/components/store/StoreShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,10 +22,10 @@ export const Route = createFileRoute("/checkout")({
       {
         name: "description",
         content:
-          "Confirm your grocery reservation at De Silva Mini Mart. Guest checkout, pay in store when you collect.",
+          "Confirm your grocery reservation at De Silva Mini Mart. Sign in to your account and pay in store when you collect.",
       },
       { property: "og:title", content: "Reserve for Pickup | De Silva Mini Mart" },
-      { property: "og:description", content: "Guest checkout for store pickup — no account needed." },
+      { property: "og:description", content: "Signed-in checkout for store pickup orders." },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(storefrontQuery),
@@ -35,14 +37,35 @@ function Checkout() {
   const { lines, subtotalCents, clear, hydrated } = useCart();
   const submitOrder = useServerFn(placeOrder);
   const navigate = useNavigate();
+  const { user, loading: sessionLoading } = useSession();
+
+  const { data: profileData } = useQuery({
+    queryKey: ["my-profile"],
+    queryFn: () => getMyProfile(),
+    enabled: Boolean(user),
+  });
 
   const [form, setForm] = React.useState({ name: "", mobile: "", email: "", notes: "" });
+  const [prefilled, setPrefilled] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [submitting, setSubmitting] = React.useState(false);
   const idempotencyKey = React.useMemo(
     () => (typeof crypto !== "undefined" ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
     [],
   );
+
+  React.useEffect(() => {
+    const profile = profileData?.profile;
+    if (profile && !prefilled) {
+      setForm((current) => ({
+        ...current,
+        name: profile.full_name ?? current.name,
+        mobile: profile.mobile ?? current.mobile,
+        email: profile.email ?? current.email,
+      }));
+      setPrefilled(true);
+    }
+  }, [profileData, prefilled]);
 
   const validate = () => {
     const next: Record<string, string> = {};
@@ -105,6 +128,43 @@ function Checkout() {
     );
   }
 
+  if (!sessionLoading && !user) {
+    return (
+      <StoreShell storeName={store.settings?.store_name}>
+        <div className="mx-auto max-w-lg px-4 py-20 text-center">
+          <h1 className="font-display text-2xl font-700 text-primary">Sign in to reserve your basket</h1>
+          <p className="mt-2 text-muted-foreground">
+            An account keeps your details ready and lets you follow every pickup order. Your basket is
+            saved.
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <Button asChild className="rounded-full">
+              <Link to="/account/auth" search={{ redirect: "/checkout", mode: "signin" }}>
+                Sign in
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="rounded-full">
+              <Link to="/account/auth" search={{ redirect: "/checkout", mode: "signup" }}>
+                Create account
+              </Link>
+            </Button>
+          </div>
+          <p className="mt-6 text-sm text-muted-foreground">
+            <Link
+              to="/shop"
+              search={{ q: "", category: "", sort: "name" }}
+              className="underline underline-offset-4"
+            >
+              Keep browsing as a guest
+            </Link>
+          </p>
+        </div>
+      </StoreShell>
+    );
+  }
+
+
+
   return (
     <StoreShell
       storeName={store.settings?.store_name}
@@ -115,7 +175,7 @@ function Checkout() {
       <div className="mx-auto max-w-4xl px-4 py-10">
         <h1 className="text-3xl font-700 text-primary">Reserve for store pickup</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          No account needed. We'll prepare your basket and hold it at the counter.
+          We'll prepare your basket and hold it at the counter under your account.
         </p>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">

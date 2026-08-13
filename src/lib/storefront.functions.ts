@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const PRODUCT_COLUMNS =
   "id, name, slug, sku, description, price_cents, stock_qty, unit, image_url, category_id";
@@ -119,16 +120,17 @@ const placeOrderSchema = z.object({
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
 export const placeOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: PlaceOrderInput) => placeOrderSchema.parse(data))
-  .handler(async ({ data }) => {
-    const { getPublicClient } = await import("./supabase-public.server");
-    const supabase = getPublicClient();
+  .handler(async ({ data, context }) => {
+    const supabase = context.supabase;
+
 
     const { data: result, error } = await supabase.rpc("place_order", {
       p_customer_name: data.customer_name,
       p_mobile: data.mobile,
-      p_email: data.email || null,
-      p_notes: data.notes || null,
+      p_email: data.email || "",
+      p_notes: data.notes || "",
       p_items: data.items,
       p_idempotency_key: data.idempotency_key,
     });

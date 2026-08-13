@@ -2,7 +2,14 @@ import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getSettings, saveSettings } from "@/lib/admin.functions";
+import {
+  addAdminAccess,
+  getSettings,
+  listAdminAccess,
+  removeAdminAccess,
+  saveSettings,
+  setAdminAccessActive,
+} from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -132,6 +139,127 @@ function AdminSettings() {
           {save.isPending ? "Saving…" : "Save settings"}
         </Button>
       </form>
+
+      <AdminAccessSection />
     </div>
+  );
+}
+
+function AdminAccessSection() {
+  const queryClient = useQueryClient();
+  const [email, setEmail] = React.useState("");
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-access"],
+    queryFn: () => listAdminAccess(),
+  });
+
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["admin-access"] });
+  const handle = (result: { ok: boolean; error?: string }, message: string) => {
+    if (!result.ok) {
+      toast.error(result.error ?? "Action failed.");
+      return;
+    }
+    toast.success(message);
+    refresh();
+  };
+
+  const add = useMutation({
+    mutationFn: (value: string) => addAdminAccess({ data: { email: value } }),
+    onSuccess: (result) => {
+      handle(result, "Admin email added");
+      if (result.ok) setEmail("");
+    },
+    onError: () => toast.error("Could not add that email."),
+  });
+
+  const setActive = useMutation({
+    mutationFn: (input: { id: string; active: boolean }) => setAdminAccessActive({ data: input }),
+    onSuccess: (result) => handle(result, "Admin access updated"),
+    onError: () => toast.error("Could not update admin access."),
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => removeAdminAccess({ data: { id } }),
+    onSuccess: (result) => handle(result, "Admin email removed"),
+    onError: () => toast.error("Could not remove that email."),
+  });
+
+  const entries = data?.entries ?? [];
+
+  return (
+    <section className="mt-10 rounded-2xl border border-border bg-card p-5">
+      <h2 className="font-display text-xl font-700 text-primary">Admin Access</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Only listed emails can manage the store. Access is granted once the person signs up and confirms
+        their email address. There is no public admin registration.
+      </p>
+
+      <form
+        className="mt-5 flex flex-col gap-2 sm:flex-row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add.mutate(email.trim());
+        }}
+      >
+        <Input
+          type="email"
+          required
+          placeholder="new.admin@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-label="Admin email"
+        />
+        <Button type="submit" disabled={add.isPending}>
+          {add.isPending ? "Adding…" : "Add admin email"}
+        </Button>
+      </form>
+
+      {isLoading ? (
+        <p className="mt-5 text-sm text-muted-foreground">Loading admin access…</p>
+      ) : (
+        <ul className="mt-5 divide-y divide-border">
+          {entries.map((entry) => (
+            <li key={entry.id} className="flex flex-wrap items-center gap-2 py-3">
+              <div className="min-w-0">
+                <p className="truncate font-medium">{entry.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  {entry.is_active ? "Active" : "Deactivated"} ·{" "}
+                  {!entry.has_account
+                    ? "No account yet"
+                    : entry.email_confirmed
+                      ? entry.is_admin
+                        ? "Admin access granted"
+                        : "Email confirmed"
+                      : "Email not confirmed"}
+                  {entry.is_self ? " · you" : ""}
+                </p>
+              </div>
+              <div className="ml-auto flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={entry.is_self || setActive.isPending}
+                  onClick={() => setActive.mutate({ id: entry.id, active: !entry.is_active })}
+                >
+                  {entry.is_active ? "Deactivate" : "Activate"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-destructive"
+                  disabled={entry.is_self || remove.isPending}
+                  onClick={() => remove.mutate(entry.id)}
+                >
+                  Remove
+                </Button>
+              </div>
+            </li>
+          ))}
+          {entries.length === 0 && (
+            <li className="py-3 text-sm text-muted-foreground">No admin emails listed yet.</li>
+          )}
+        </ul>
+      )}
+    </section>
   );
 }

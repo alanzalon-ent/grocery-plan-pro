@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Browse fresh groceries and daily essentials at De Silva Mini Mart, reserve your basket online, and pick it up in store. No account needed.",
+          "Browse fresh groceries and daily essentials at De Silva Mini Mart, reserve your basket online, and pick it up in store. Browse freely, sign in to reserve.",
       },
       { property: "og:title", content: "De Silva Mini Mart | Order Groceries for Store Pickup" },
       {
@@ -50,7 +50,7 @@ function Home() {
             </h1>
             <p className="mt-4 max-w-md text-base text-muted-foreground">
               {settings?.description ??
-                "Reserve your groceries from De Silva Mini Mart online and collect them at the counter. Pay when you pick up — no account required."}
+                "Reserve your groceries from De Silva Mini Mart online and collect them at the counter. Pay when you pick up."}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button asChild size="lg" className="gap-2 rounded-full">
