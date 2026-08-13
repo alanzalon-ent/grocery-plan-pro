@@ -53,7 +53,10 @@ function AdminOrders() {
     mutationFn: (vars: { id: string; status: "confirmed" | "preparing" | "ready" | "completed" }) =>
       setOrderStatus({ data: vars }),
     onSuccess: (result) => {
-      if (!result.ok) return toast.error(result.error);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Order status updated");
       invalidate();
     },
@@ -63,7 +66,10 @@ function AdminOrders() {
   const cancel = useMutation({
     mutationFn: (id: string) => cancelOrder({ data: { id } }),
     onSuccess: (result) => {
-      if (!result.ok) return toast.error(result.error);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Order cancelled and stock restored");
       invalidate();
     },
