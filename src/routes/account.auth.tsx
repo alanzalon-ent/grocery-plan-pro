@@ -2,6 +2,7 @@ import * as React from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { getAdminSession } from "@/lib/admin.functions";
 import { StoreShell } from "@/components/store/StoreShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +36,18 @@ function safePath(path: string) {
   return path.startsWith("/") && !path.startsWith("//") ? path : "/account";
 }
 
+/** Admins signing in through the storefront land on the admin dashboard. */
+async function resolveDestination(requested: string, fallback: string) {
+  if (requested) return fallback;
+  try {
+    const session = await getAdminSession();
+    if (session?.isAdmin) return "/admin";
+  } catch {
+    /* not an admin — stay on the customer path */
+  }
+  return fallback;
+}
+
 function AccountAuth() {
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -58,7 +71,7 @@ function AccountAuth() {
           toast.error(error.message);
           return;
         }
-        navigate({ to: destination });
+        navigate({ to: await resolveDestination(search.redirect, destination) });
       } else if (mode === "signup") {
         if (!/^(\+?63|0)?9\d{9}$/.test(form.mobile.replace(/[\s-]/g, ""))) {
           toast.error("Enter a valid PH mobile number, e.g. 09171234567.");
@@ -80,7 +93,7 @@ function AccountAuth() {
           return;
         }
         if (data.session) {
-          navigate({ to: destination });
+          navigate({ to: await resolveDestination(search.redirect, destination) });
           return;
         }
         setSent("confirm");

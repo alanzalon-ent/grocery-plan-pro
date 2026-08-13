@@ -4,6 +4,8 @@ import { Menu, Search, ShoppingBasket, User, X } from "lucide-react";
 import { LOGO_URL } from "@/lib/brand";
 import { useCart } from "@/lib/cart";
 import { useSession } from "@/lib/use-session";
+import { useQuery } from "@tanstack/react-query";
+import { getAdminSession } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -16,7 +18,23 @@ const NAV = [
 
 function AccountButton() {
   const { user, loading } = useSession();
+  const { data: admin } = useQuery({
+    queryKey: ["admin-session", user?.id ?? "none"],
+    queryFn: () => getAdminSession(),
+    enabled: Boolean(user),
+    retry: false,
+  });
   if (loading) return null;
+  if (user && admin?.isAdmin) {
+    return (
+      <Button asChild variant="outline" className="gap-2 rounded-full" title="Store admin">
+        <Link to="/admin">
+          <User className="size-4" />
+          <span className="hidden sm:inline">Admin</span>
+        </Link>
+      </Button>
+    );
+  }
   return user ? (
     <Button asChild variant="outline" className="gap-2 rounded-full" title="My account">
       <Link to="/account">
