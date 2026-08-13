@@ -483,3 +483,78 @@ export const importProducts = createServerFn({ method: "POST" })
 
     return { imported, updated, failed };
   });
+
+export type AllowlistEntry = {
+  id: string;
+  email: string;
+  is_active: boolean;
+  created_at: string;
+  has_account: boolean;
+  email_confirmed: boolean;
+  is_admin: boolean;
+  is_self: boolean;
+};
+
+export const listAdminAccess = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as Ctx);
+    const { data } = await context.supabase.rpc("admin_list_allowlist");
+    const entries: AllowlistEntry[] = (data ?? []) as unknown as AllowlistEntry[];
+    return { entries };
+  });
+
+export const addAdminAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { email: string }) =>
+    z.object({ email: z.string().trim().email().max(160) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { error } = await context.supabase.rpc("admin_add_allowlisted_email", {
+      p_email: data.email,
+    });
+    if (error) return { ok: false as const, error: "Could not add that email." };
+    return { ok: true as const };
+  });
+
+export const setAdminAccessActive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { id: string; active: boolean }) =>
+    z.object({ id: z.string().uuid(), active: z.boolean() }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { error } = await context.supabase.rpc("admin_set_allowlist_active", {
+      p_id: data.id,
+      p_active: data.active,
+    });
+    if (error) {
+      return {
+        ok: false as const,
+        error: error.message?.includes("CANNOT_MODIFY_SELF")
+          ? "You cannot change your own admin access."
+          : "Could not update admin access.",
+      };
+    }
+    return { ok: true as const };
+  });
+
+export const removeAdminAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { error } = await context.supabase.rpc("admin_remove_allowlisted_email", {
+      p_id: data.id,
+    });
+    if (error) {
+      return {
+        ok: false as const,
+        error: error.message?.includes("CANNOT_MODIFY_SELF")
+          ? "You cannot remove your own admin access."
+          : "Could not remove that email.",
+      };
+    }
+    return { ok: true as const };
+  });
