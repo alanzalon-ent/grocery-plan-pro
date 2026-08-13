@@ -33,10 +33,10 @@ export function StoreShell({
   pickupInstructions,
 }: {
   children: React.ReactNode;
-  storeName?: string;
-  phone?: string | null;
-  email?: string | null;
-  pickupInstructions?: string | null;
+  storeName?: string | undefined;
+  phone?: string | null | undefined;
+  email?: string | null | undefined;
+  pickupInstructions?: string | null | undefined;
 }) {
   const { count } = useCart();
   const [open, setOpen] = React.useState(false);
