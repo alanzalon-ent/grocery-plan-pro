@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Order daily grocery essentials from De Silva Mini Mart online and pick them up in store. Fresh stock, honest prices, no account needed.",
+          "Order daily grocery essentials from De Silva Mini Mart online and pick them up in store. Fresh stock, honest prices, easy pickup.",
       },
       { property: "og:title", content: "De Silva Mini Mart" },
       {
