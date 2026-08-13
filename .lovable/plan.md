@@ -36,11 +36,17 @@ Each `CREATE TABLE` is followed by explicit GRANTs, then RLS enable, then polici
 
 ## 4. RLS / security
 
-- `categories`, `products`, `store_settings`: `SELECT TO anon, authenticated` limited to active rows; server fns project safe columns so `cost_price` never leaves the server. All writes `TO authenticated USING has_role(auth.uid(),'admin')`.
-- `orders`, `order_items`, `order_status_history`, `inventory_adjustments`, `profiles`, `user_roles`: **no anon access at all**; admin-only via `has_role`.
+- `categories`, `products`: `SELECT TO anon, authenticated` limited to active rows; server fns project safe columns so `cost_price` never leaves the server (§7). All writes `TO authenticated USING has_role(auth.uid(),'admin')`.
+- `store_settings`: **no broad anon SELECT on the table.** Public storefront data comes from one public server function that returns only store_name, logo_url, description, phone, email, pickup_instructions and currency. Admin-only fields (low_stock_threshold and any future internal config) are readable only by admins. Writes are admin-only.
+- `orders`, `order_items`, `order_status_history`, `inventory_adjustments`, `order_counters`, `profiles`, `user_roles`: **no anon access at all**; admin-only via `has_role`. `access_token` and `idempotency_key` are never returned to any client, admin UI included.
 - Guests place orders through one public server function that validates, re-prices and inserts server-side after its own checks — no direct anon insert policy.
-- Order lookup: server function requiring order number **and** the exact mobile used at checkout; returns that one order or nothing. No listing, no enumeration.
-- Zod schemas shared between forms and server functions (name, PH mobile format, optional email, notes length, quantity bounds).
+- **Secure order access (two paths only):**
+  - **Token** — a high-entropy `access_token` (≥256 bits, `gen_random_bytes`, base64url) is generated server-side at order creation and returned once. The confirmation link is `/order/$orderNumber?t=<token>`; the server fn looks the order up by token, and additionally requires the token to belong to that order number. Constant-time comparison, no partial matches.
+  - **Order number + mobile** — `/order-lookup` requires both; the mobile must match the value stored at checkout exactly (normalized PH format on both sides).
+  - **The order number alone is never sufficient.** Visiting `/order/$orderNumber` without a valid token redirects to `/order-lookup` and asks for the mobile number.
+  - Both paths return exactly one order or nothing — no listing, no ranges, no "nearest match", and identical generic failure messaging so a wrong token and a nonexistent order are indistinguishable. Lookup attempts are rate-limited server-side per IP to blunt brute force.
+  - Customer-facing order payloads expose only: order number, status, customer name, items with snapshot name/unit/quantity/unit price/line total, subtotal, total, pickup method, pickup instructions, created date/time. Never cost price, internal ids, tokens, mobile in full, or admin notes.
+- Zod schemas shared between forms and server functions (name, PH mobile format, optional email, notes length, quantity bounds, token format).
 - Route guards are UX only; authorization lives in policies + server functions.
 
 ## 5. Storage
