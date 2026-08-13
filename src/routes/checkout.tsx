@@ -35,14 +35,35 @@ function Checkout() {
   const { lines, subtotalCents, clear, hydrated } = useCart();
   const submitOrder = useServerFn(placeOrder);
   const navigate = useNavigate();
+  const { user, loading: sessionLoading } = useSession();
+
+  const { data: profileData } = useQuery({
+    queryKey: ["my-profile"],
+    queryFn: () => getMyProfile(),
+    enabled: Boolean(user),
+  });
 
   const [form, setForm] = React.useState({ name: "", mobile: "", email: "", notes: "" });
+  const [prefilled, setPrefilled] = React.useState(false);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [submitting, setSubmitting] = React.useState(false);
   const idempotencyKey = React.useMemo(
     () => (typeof crypto !== "undefined" ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
     [],
   );
+
+  React.useEffect(() => {
+    const profile = profileData?.profile;
+    if (profile && !prefilled) {
+      setForm((current) => ({
+        ...current,
+        name: profile.full_name ?? current.name,
+        mobile: profile.mobile ?? current.mobile,
+        email: profile.email ?? current.email,
+      }));
+      setPrefilled(true);
+    }
+  }, [profileData, prefilled]);
 
   const validate = () => {
     const next: Record<string, string> = {};
