@@ -49,6 +49,14 @@ Each `CREATE TABLE` is followed by explicit GRANTs, then RLS enable, then polici
 - Zod schemas shared between forms and server functions (name, PH mobile format, optional email, notes length, quantity bounds, token format).
 - Route guards are UX only; authorization lives in policies + server functions.
 
+## 4a. Admin account provisioning
+
+- **Exactly one role exists: `admin`.** The `app_role` enum has a single value; no staff, employee, manager or moderator role is created now or reserved for later. User types are Guest Customer and Admin, nothing else.
+- No public admin signup route, no self-registration, no first-user promotion, no client-callable "make me admin" path.
+- The initial admin is provisioned by the project owner: the auth user is created for the owner's email, and the matching `user_roles` row (`role = 'admin'`) is inserted by a privileged setup step under the owner's control — never by app code reachable from the browser.
+- `user_roles` has **no INSERT/UPDATE/DELETE policy for `anon` or `authenticated`**; role grants require the service role. Nothing in the app can escalate a session to admin.
+- Every admin server function re-checks `has_role(auth.uid(),'admin')` before doing work, independent of any route guard.
+
 ## 5. Storage
 
 Buckets `product-images` (public read, admin write) and `store-assets` (logo; public read, admin write). Admin uploads images from the product form and the logo from Settings; type/size validated. Products without an image get a neutral in-app placeholder — no third-party image URLs for seed data.
