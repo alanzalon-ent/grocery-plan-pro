@@ -13,7 +13,8 @@ Fresh TanStack Start + React 19 + TypeScript template. Tailwind v4, shadcn/ui, l
 - Cart lives in local storage (no accounts in V1), with a `useCart` hook; server re-prices and re-checks stock at order placement.
 - Order placement, status changes, product CRUD, stock adjustments and CSV import all run in server functions — client never supplies trusted prices, totals, stock or status.
 - Money stored as integer centavos; `formatCurrency()` reads currency from store settings (default PHP ₱).
-- Branding (name, logo, description, contact, pickup instructions, low-stock threshold) comes from `store_settings` at runtime, seeded with "De Silva Mini Mart"; the store name is the logo fallback.
+- Branding (name, logo, description, contact, pickup instructions, low-stock threshold) comes from `store_settings` at runtime, seeded with "De Silva Mini Mart"; the store name is the text fallback if no logo is set.
+- **Official logo**: the uploaded De Silva Mini Mart circular badge logo is published as-is to the CDN and used as the seeded `logo_url`, rendered through a `StoreLogo` component (header, footer, admin, order pages, favicon). Never recolored, redrawn, cropped or distorted; the palette is derived from it — deep forest green primary, fresh green accent, orange highlight, warm off-white background. Admin Settings can replace it later.
 
 ## 3. Database schema (one Phase 1 migration)
 
