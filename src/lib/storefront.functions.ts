@@ -119,10 +119,11 @@ const placeOrderSchema = z.object({
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
 export const placeOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: PlaceOrderInput) => placeOrderSchema.parse(data))
-  .handler(async ({ data }) => {
-    const { getPublicClient } = await import("./supabase-public.server");
-    const supabase = getPublicClient();
+  .handler(async ({ data, context }) => {
+    const supabase = context.supabase;
+
 
     const { data: result, error } = await supabase.rpc("place_order", {
       p_customer_name: data.customer_name,
