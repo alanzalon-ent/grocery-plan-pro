@@ -116,13 +116,18 @@ The change-status server function loads the order `FOR UPDATE`, checks that `(cu
 
 | Risk | Mitigation |
 | --- | --- |
-| Cost price leaking to customers | Server-side column projection; no anon policy that returns it |
+| Cost price leaking to customers | Never in any public projection: storefront, product pages, cart, checkout, order confirmation, order lookup, CSV the customer can reach. Admin-authenticated reads and admin CSV export only |
 | Client-tampered prices/totals/stock | Everything recomputed server-side from the DB |
-| Order enumeration | Lookup needs order number + matching mobile; single-row response, no listing |
+| Order enumeration | Order number alone never works; access needs the unguessable token or order number + matching mobile. Single-row response, generic errors, rate limiting |
+| Guessed/leaked order links | ≥256-bit token, constant-time compare, token bound to its order number, never logged or listed |
 | Oversell / negative stock | Conditional atomic decrement + CHECK constraint inside one transaction |
+| Double restock on cancel | Terminal `cancelled` status + row lock + guarded status update + prior-adjustment check, all in one transaction |
+| Invalid status jumps | Server-side transition table; illegal pairs rejected with no writes |
+| Duplicate order numbers | Atomic per-day counter upsert + UNIQUE constraint |
 | Duplicate orders | Unique idempotency key + disabled submit |
-| Privilege escalation | Roles in a separate table with a security-definer `has_role()`; never on profiles |
+| Privilege escalation | Single `admin` role in a separate table with a security-definer `has_role()`; never on profiles; no client-reachable role writes; no public admin signup and no first-user promotion |
 | Unauthorized admin access | RLS + in-function role checks; route guards are UX only |
+| Over-exposed settings | Public store settings limited to the seven public fields; internal config stays admin-only |
 | Malicious uploads / input | Zod validation, file type and size limits, admin-only write policies |
 | Leaked internals | Friendly customer-facing errors; technical detail stays in server logs |
 
