@@ -129,8 +129,8 @@ export const placeOrder = createServerFn({ method: "POST" })
     const { data: result, error } = await supabase.rpc("place_order", {
       p_customer_name: data.customer_name,
       p_mobile: data.mobile,
-      p_email: data.email || null,
-      p_notes: data.notes || null,
+      p_email: data.email || "",
+      p_notes: data.notes || "",
       p_items: data.items,
       p_idempotency_key: data.idempotency_key,
     });
