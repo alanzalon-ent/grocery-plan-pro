@@ -5,9 +5,9 @@ const BASE_URL = "https://grocery-plan-pro.lovable.app";
 
 interface SitemapEntry {
   path: string;
-  lastmod?: string;
-  changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never";
-  priority?: string;
+  lastmod?: string | undefined;
+  changefreq?: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never" | undefined;
+  priority?: string | undefined;
 }
 
 export const Route = createFileRoute("/sitemap.xml")({
