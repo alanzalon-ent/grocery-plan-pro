@@ -23,11 +23,12 @@ Admin (gated): `/admin/login` (public) · `/admin` dashboard · `/admin/orders` 
 - `user_roles` — user_id, role `app_role` enum (**only** `'admin'`), unique(user_id, role) + `has_role(_user_id, _role)` security-definer function
 - `categories` — id, name, slug unique, sort_order, is_active, created_at
 - `products` — id, name, slug unique, sku unique, barcode, category_id → categories, description, price, cost_price, stock_qty (>=0 check), unit, image_url, is_active, created_at, updated_at
-- `orders` — id, order_number unique (`DSM-YYYYMMDD-####`), customer_name, mobile, email, notes, fulfillment_method (`'pickup'`), status `order_status` enum (pending/confirmed/preparing/ready/completed/cancelled), subtotal, total, idempotency_key unique, created_at
+- `orders` — id, order_number unique (`DSM-YYYYMMDD-####`), access_token unique (unguessable, `gen_random_bytes`-derived, generated at creation), customer_name, mobile, email, notes, fulfillment_method (`'pickup'`), status `order_status` enum (pending/confirmed/preparing/ready/completed/cancelled), subtotal, total, cancelled_at, idempotency_key unique, created_at
 - `order_items` — id, order_id → orders (cascade), product_id → products (SET NULL) + snapshots product_name, sku, unit, unit_price, quantity, line_total
 - `order_status_history` — id, order_id, status, note, changed_by, created_at
 - `inventory_adjustments` — id, product_id, change_qty, reason enum(order/cancel/manual/import), order_id, created_by, note, created_at
-- `store_settings` — single row: store_name ("De Silva Mini Mart"), logo_url, description, phone, email, pickup_instructions, currency ("PHP"), low_stock_threshold (5)
+- `store_settings` — single row split into public fields (store_name "De Silva Mini Mart", logo_url, description, phone, email, pickup_instructions, currency "PHP") and admin-only fields (low_stock_threshold 5, plus any future internal config). The storefront never needs the threshold — low-stock badges are admin-only — so it is not part of the public projection.
+- `order_counters` — order_date (PK), last_seq — the atomic per-day counter behind order numbers
 
 Indexes: products(category_id, is_active), products(slug), products(sku), products(barcode), text search on product name; orders(status, created_at desc), orders(order_number), orders(mobile); order_items(order_id); inventory_adjustments(product_id, created_at desc).
 
@@ -35,12 +36,26 @@ Each `CREATE TABLE` is followed by explicit GRANTs, then RLS enable, then polici
 
 ## 4. RLS / security
 
-- `categories`, `products`, `store_settings`: `SELECT TO anon, authenticated` limited to active rows; server fns project safe columns so `cost_price` never leaves the server. All writes `TO authenticated USING has_role(auth.uid(),'admin')`.
-- `orders`, `order_items`, `order_status_history`, `inventory_adjustments`, `profiles`, `user_roles`: **no anon access at all**; admin-only via `has_role`.
+- `categories`, `products`: `SELECT TO anon, authenticated` limited to active rows; server fns project safe columns so `cost_price` never leaves the server (§7). All writes `TO authenticated USING has_role(auth.uid(),'admin')`.
+- `store_settings`: **no broad anon SELECT on the table.** Public storefront data comes from one public server function that returns only store_name, logo_url, description, phone, email, pickup_instructions and currency. Admin-only fields (low_stock_threshold and any future internal config) are readable only by admins. Writes are admin-only.
+- `orders`, `order_items`, `order_status_history`, `inventory_adjustments`, `order_counters`, `profiles`, `user_roles`: **no anon access at all**; admin-only via `has_role`. `access_token` and `idempotency_key` are never returned to any client, admin UI included.
 - Guests place orders through one public server function that validates, re-prices and inserts server-side after its own checks — no direct anon insert policy.
-- Order lookup: server function requiring order number **and** the exact mobile used at checkout; returns that one order or nothing. No listing, no enumeration.
-- Zod schemas shared between forms and server functions (name, PH mobile format, optional email, notes length, quantity bounds).
+- **Secure order access (two paths only):**
+  - **Token** — a high-entropy `access_token` (≥256 bits, `gen_random_bytes`, base64url) is generated server-side at order creation and returned once. The confirmation link is `/order/$orderNumber?t=<token>`; the server fn looks the order up by token, and additionally requires the token to belong to that order number. Constant-time comparison, no partial matches.
+  - **Order number + mobile** — `/order-lookup` requires both; the mobile must match the value stored at checkout exactly (normalized PH format on both sides).
+  - **The order number alone is never sufficient.** Visiting `/order/$orderNumber` without a valid token redirects to `/order-lookup` and asks for the mobile number.
+  - Both paths return exactly one order or nothing — no listing, no ranges, no "nearest match", and identical generic failure messaging so a wrong token and a nonexistent order are indistinguishable. Lookup attempts are rate-limited server-side per IP to blunt brute force.
+  - Customer-facing order payloads expose only: order number, status, customer name, items with snapshot name/unit/quantity/unit price/line total, subtotal, total, pickup method, pickup instructions, created date/time. Never cost price, internal ids, tokens, mobile in full, or admin notes.
+- Zod schemas shared between forms and server functions (name, PH mobile format, optional email, notes length, quantity bounds, token format).
 - Route guards are UX only; authorization lives in policies + server functions.
+
+## 4a. Admin account provisioning
+
+- **Exactly one role exists: `admin`.** The `app_role` enum has a single value; no staff, employee, manager or moderator role is created now or reserved for later. User types are Guest Customer and Admin, nothing else.
+- No public admin signup route, no self-registration, no first-user promotion, no client-callable "make me admin" path.
+- The initial admin is provisioned by the project owner: the auth user is created for the owner's email, and the matching `user_roles` row (`role = 'admin'`) is inserted by a privileged setup step under the owner's control — never by app code reachable from the browser.
+- `user_roles` has **no INSERT/UPDATE/DELETE policy for `anon` or `authenticated`**; role grants require the service role. Nothing in the app can escalate a session to admin.
+- Every admin server function re-checks `has_role(auth.uid(),'admin')` before doing work, independent of any route guard.
 
 ## 5. Storage
 
@@ -54,7 +69,7 @@ Reusable components: StoreLogo, ProductCard, ProductGrid, QuantityStepper, Price
 
 ## 7. Admin experience
 
-- **Login** — email/password sign-in; non-admins are rejected.
+- **Login** — email/password sign-in only. **No admin signup, no self-service registration, no "first user becomes admin".** The initial admin is created by the project owner through a controlled setup step (see §4a); afterwards `/admin/login` is plain authentication. A signed-in user without the `admin` role gets no admin access and is signed out of the admin area.
 - **Dashboard** — total orders, pending, confirmed, ready for pickup, completed, total products, low-stock count, recent orders.
 - **Orders** — list (number, customer, mobile, total, pickup, date/time, status) + detail with items and status changer; cancellation restores stock; every change writes history.
 - **Products** — create/edit/activate/deactivate/soft-delete, image upload, price, cost price, stock, category, SKU, barcode, unit, description.
@@ -77,19 +92,42 @@ Export: UTF-8 with BOM, CRLF, RFC-quoted fields so files open cleanly in Excel; 
 
 ## 10. Order system
 
-Server function order: validate customer input → reload products → reject inactive/out-of-stock/over-stock lines → recompute unit prices, subtotal and total from the DB → generate `DSM-YYYYMMDD-####` from a per-day server-side sequence → insert order → insert snapshot items → deduct stock atomically → write inventory adjustments → write the first status history row → return the order number. Duplicate submissions are stopped by the unique `idempotency_key` plus a disabled submit button. Status flow Pending → Confirmed → Preparing → Ready for Pickup → Completed, with Cancelled available; each transition appends to `order_status_history`. Snapshots keep historical orders unchanged when products are later edited.
+**Placement** — validate customer input → reload products → reject inactive/out-of-stock/over-stock lines → recompute unit prices, subtotal and total from the DB → allocate the order number → generate `access_token` → insert order → insert snapshot items → deduct stock atomically → write inventory adjustments → write the first status history row (`pending`) → return order number + token. Duplicate submissions are stopped by the unique `idempotency_key` plus a disabled submit button. Snapshots keep historical orders unchanged when products are later edited.
+
+**Order numbering (concurrency-safe)** — `DSM-YYYYMMDD-####`, allocated by a security-definer SQL function that does a single atomic upsert on `order_counters`:
+`INSERT INTO order_counters(order_date,last_seq) VALUES (current_date,1) ON CONFLICT (order_date) DO UPDATE SET last_seq = order_counters.last_seq + 1 RETURNING last_seq`, formatted to four digits. The row lock serializes concurrent inserts, and `order_number` also carries a UNIQUE constraint as a backstop. Two simultaneous orders can never receive the same number; no client-side or read-then-write counting.
+
+**Status transitions (validated server-side)** — one transition table is the single source of truth:
+
+```text
+pending   -> confirmed | cancelled
+confirmed -> preparing | cancelled
+preparing -> ready     | cancelled
+ready     -> completed | cancelled
+completed -> (terminal)
+cancelled -> (terminal)
+```
+
+The change-status server function loads the order `FOR UPDATE`, checks that `(current, next)` is in the table, and rejects anything else — `pending → completed`, `completed → cancelled`, `cancelled → completed`, or any repeat of the current status — with a clear error and no writes. Admin UI only offers legal next states, but the server is the enforcement point. Every accepted transition writes an `order_status_history` row (status, note, changed_by, timestamp) in the same transaction.
+
+**Cancellation (idempotent, restock exactly once)** — cancellation runs in one transaction: lock the order row, verify the current status is one of pending/confirmed/preparing/ready; if it is already `cancelled`, `completed`, or otherwise ineligible, reject immediately with **no inventory change**. Otherwise, in order: set status to `cancelled` and stamp `cancelled_at` with a guarded update (`WHERE status <> 'cancelled'`) — a zero-row result means another request won the race and this one aborts; restore each line's exact quantity from the `order_items` snapshot; write one `inventory_adjustments` row per line with reason `cancel` and the `order_id`; write the `order_status_history` row. Because `cancelled` is terminal and the status guard plus the row lock are inside the same transaction, no order can be cancelled or restocked twice. A safety net check confirms no prior `cancel` adjustment exists for the order before restocking.
 
 ## 11. Security review
 
 | Risk | Mitigation |
 | --- | --- |
-| Cost price leaking to customers | Server-side column projection; no anon policy that returns it |
+| Cost price leaking to customers | Never in any public projection: storefront, product pages, cart, checkout, order confirmation, order lookup, CSV the customer can reach. Admin-authenticated reads and admin CSV export only |
 | Client-tampered prices/totals/stock | Everything recomputed server-side from the DB |
-| Order enumeration | Lookup needs order number + matching mobile; single-row response, no listing |
+| Order enumeration | Order number alone never works; access needs the unguessable token or order number + matching mobile. Single-row response, generic errors, rate limiting |
+| Guessed/leaked order links | ≥256-bit token, constant-time compare, token bound to its order number, never logged or listed |
 | Oversell / negative stock | Conditional atomic decrement + CHECK constraint inside one transaction |
+| Double restock on cancel | Terminal `cancelled` status + row lock + guarded status update + prior-adjustment check, all in one transaction |
+| Invalid status jumps | Server-side transition table; illegal pairs rejected with no writes |
+| Duplicate order numbers | Atomic per-day counter upsert + UNIQUE constraint |
 | Duplicate orders | Unique idempotency key + disabled submit |
-| Privilege escalation | Roles in a separate table with a security-definer `has_role()`; never on profiles |
+| Privilege escalation | Single `admin` role in a separate table with a security-definer `has_role()`; never on profiles; no client-reachable role writes; no public admin signup and no first-user promotion |
 | Unauthorized admin access | RLS + in-function role checks; route guards are UX only |
+| Over-exposed settings | Public store settings limited to the seven public fields; internal config stays admin-only |
 | Malicious uploads / input | Zod validation, file type and size limits, admin-only write policies |
 | Leaked internals | Friendly customer-facing errors; technical detail stays in server logs |
 
@@ -106,15 +144,26 @@ Each phase ends with a regression check of the phases before it.
 
 ## 13. Testing plan
 
-Guest checkout end to end; stock validation (zero stock, over-order, quantity cap); concurrent orders on the last unit; duplicate-submit prevention; cancellation restock and adjustment record; CSV import (valid, invalid, duplicate SKU, unknown category, update vs insert); CSV export opened in Excel; admin authorization (signed-out and non-admin users blocked from `/admin/*` and from admin server fns); RLS probes as anon for orders, adjustments, cost price and settings; mobile/tablet/desktop responsiveness; order lookup returns only the matching order and rejects a wrong mobile.
+Guest checkout end to end; stock validation (zero stock, over-order, quantity cap); concurrent orders on the last unit; duplicate-submit prevention; CSV import (valid, invalid, duplicate SKU, unknown category, update vs insert); CSV export opened in Excel; mobile/tablet/desktop responsiveness.
+
+Security-specific cases:
+- `/order/$orderNumber` with **no** token → no order data, redirected to lookup.
+- Wrong/edited token, and a valid token paired with a different order number → rejected, generic error.
+- Order lookup with a wrong mobile → rejected; correct pair → exactly that one order.
+- Sequential order-number probing returns nothing useful.
+- Cancel the same order twice (including two concurrent requests) → one cancellation, stock restored exactly once, one set of `cancel` adjustments.
+- Cancel a completed order, and every illegal transition (`pending → completed`, `completed → cancelled`, `cancelled → completed`) → rejected, no inventory or history writes.
+- Two simultaneous checkouts → distinct order numbers.
+- Anon RLS probes on orders, order_items, status history, adjustments, order_counters, user_roles → denied; anon product/settings reads never include `cost_price` or admin-only settings.
+- Signed-out and signed-in non-admin users blocked from `/admin/*` and from every admin server fn; no path exists for a user to grant themselves the admin role.
 
 ## 14. V1 scope check
 
-**Included**: guest shopping, guest checkout, Store Pickup only, catalog, search, categories, cart, orders with status history, inventory with adjustments and low-stock, admin dashboard and management, CSV/Excel import and export, image storage, sample data, responsive mobile-first design.
+**Included**: guest shopping, guest checkout, Store Pickup, product catalog, search, categories, cart, orders, order status, inventory, CSV/Excel import, CSV/Excel export, admin dashboard, admin product management, admin category management, admin inventory management, admin order management, admin settings, product image storage, the official De Silva Mini Mart logo.
 
 **Not included** (explicitly not built): delivery, online payment, customer accounts, customer registration, staff role, staff dashboard, direct Loyverse API integration, multi-store management, loyalty system.
 
 ## 15. Questions / decisions
 
-1. Admin account: create the first admin from an email you provide, or should I set up a sign-up flow whose first user is promoted to admin?
+1. Admin account: give me the email address for the initial admin — I will provision that single account through the controlled setup step (no signup flow, no first-user promotion).
 2. Real store details for Settings (phone, email, pickup instructions) — provide now, or seed placeholders you edit later in Admin Settings?
