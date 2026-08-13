@@ -1,133 +1,104 @@
-# De Silva Mini Mart — Implementation Plan (Revised)
+# De Silva Mini Mart — V1 Implementation Plan (Store Pickup)
 
-Official store identity: **De Silva Mini Mart** (online grocery / mini mart, PHP ₱). Used across storefront, checkout, order confirmation, receipts, admin, page titles, and seed data. Everything not yet provided is seeded as "TO BE CONFIGURED" and editable from the Admin Dashboard — no source changes required later.
+V1 scope change from the previous plan: **no delivery, no online payment, no customer accounts.** Ordering is Store Pickup only, checkout is guest-based, and Loyverse interop is handled through CSV/Excel import & export (no API). Delivery, payments, accounts and Loyverse API stay out of the schema's way but are not built.
 
 ## 1. Current project assessment
 
-Fresh TanStack Start + React 19 + TypeScript template. Tailwind v4, shadcn/ui, lucide-react, TanStack Query/Router, react-hook-form + zod, sonner already installed. Only a placeholder home route exists; no backend yet — Lovable Cloud (Supabase: auth, Postgres, RLS, storage) is enabled in Phase 1. **No extra packages needed.**
+Fresh TanStack Start + React 19 + TypeScript template. Tailwind v4, shadcn/ui, lucide-react, TanStack Query/Router, react-hook-form + zod, sonner installed. Only the placeholder home route exists. Backend: enable Lovable Cloud (Postgres + auth + storage + RLS) in Phase 1. No extra packages needed — CSV parsing/generation is written by hand (small, dependency-free, Excel-compatible: comma-delimited, CRLF, quoted fields, UTF-8 BOM so ₱ and accents open correctly in Excel).
 
 ## 2. Architecture
 
-- Public SSR storefront; account/checkout under the auth gate (`_authenticated/`); admin additionally role-gated by `has_role()`.
-- Public catalog reads via publishable client + narrow public read policies.
-- All money-, stock-, and payment-critical work runs in server functions: pricing, delivery-fee calculation, order placement, payment verification, stock movement. Client-supplied prices, fees, totals, stock and payment status are never trusted.
-- Cart is DB-backed per user; guest cart in local storage, merged on login.
-- Amounts stored as integer centavos; a single `formatCurrency()` helper reads the currency from store settings (default PHP ₱), so another currency is a settings change.
-- Branding comes from `store_settings` at runtime (name, logo, description, contact) with "De Silva Mini Mart" as the seeded default and the store name as the logo fallback — never hard-coded in components.
+- Public SSR storefront (no login required to browse or order); `/admin/*` behind the auth gate plus a `has_role(auth.uid(),'admin')` check.
+- Catalog reads: public server functions / publishable client with narrow public SELECT policies exposing only safe columns (**cost_price is never sent to the storefront**).
+- Cart lives in local storage (no accounts in V1), with a `useCart` hook; server re-prices and re-checks stock at order placement.
+- Order placement, status changes, product CRUD, stock adjustments and CSV import all run in server functions — client never supplies trusted prices, totals, stock or status.
+- Money stored as integer centavos; `formatCurrency()` reads currency from store settings (default PHP ₱).
+- Branding (name, logo, description, contact, pickup instructions, low-stock threshold) comes from `store_settings` at runtime, seeded with "De Silva Mini Mart"; the store name is the logo fallback.
 
 ## 3. Database schema (one Phase 1 migration)
 
-- `profiles` — id (= auth.users), full_name, email, phone, avatar_url
-- `user_roles` — user_id, role enum('admin','customer'); separate table + `has_role()` security-definer function (never a role column on profiles)
-- `categories` — name, slug (unique), image_url, sort_order, is_active
-- `brands` — name, slug (unique)
-- `products` — name, slug (unique), sku (unique), description, category_id, brand_id, unit_label, price, sale_price, stock_qty, min_stock, is_active, image_url
-- `product_images` — product_id, url, sort_order
-- `addresses` — user_id, full_name, phone, city, district, street, building, apartment, instructions, lat, lng, is_default
-- `carts` / `cart_items` — one cart per user; unique(cart_id, product_id)
-- `orders` — id (uuid PK), order_number (unique, customer-facing only), user_id, status, payment_status, payment_method, subtotal, discount, delivery_fee, total, address snapshot (jsonb), distance_km, delivery_rule_applied, idempotency_key (unique), placed_at
-- `order_items` — order_id, product_id (nullable, ON DELETE SET NULL) + **snapshots**: product_name, sku, unit_label, unit_price, qty, line_total
-- `payments` — order_id, method, status, amount, reference_number, receipt_path, verified_by, verified_at, rejection_reason
-- `order_status_history` — order_id, status, note, created_at
-- `inventory_transactions` — product_id, change_qty, reason ('order','restock','adjustment','cancel'), order_id, created_by
-- `delivery_zones` — name/city, min_order, max_order, delivery_fee, radius_km, is_active
-- `store_settings`, `payment_settings`, `delivery_settings` — single-row settings tables
-- `notifications` — user_id, title, body, read_at
+- `profiles` — id (= auth.users), full_name, email  (admin staff only in V1)
+- `user_roles` — user_id, role enum('admin','staff'); separate table + `has_role()` security-definer function
+- `categories` — name, slug (unique), sort_order, is_active
+- `products` — name, slug (unique), sku (unique), barcode, category_id, description, price, cost_price, stock_qty, unit, image_url, is_active, timestamps
+- `orders` — id (uuid PK), order_number (unique, `DSM-YYYYMMDD-####`), customer_name, mobile, email (nullable), notes, fulfillment_method ('pickup'), status enum, subtotal, total, idempotency_key (unique), created_at
+- `order_items` — order_id, product_id (nullable, ON DELETE SET NULL) + **snapshots**: product_name, sku, unit, unit_price, qty, line_total
+- `order_status_history` — order_id, status, note, changed_by, created_at
+- `inventory_adjustments` — product_id, change_qty, reason ('order','cancel','manual','import'), order_id, created_by, note, created_at
+- `store_settings` — single row: store_name, logo_url, description, phone, email, pickup_instructions, currency, low_stock_threshold
 
-Relationships: profile 1–N addresses/orders/notifications, 1–1 cart; category 1–N products; brand 1–N products; order 1–N order_items, 1–1 payment, 1–N status history; product 1–N inventory_transactions.
+Relationships: category 1–N products; order 1–N order_items and 1–N status history; product 1–N inventory_adjustments; order_items snapshot products so historical orders never change when a product is edited later. Products are soft-deleted (`is_active=false`) when referenced by orders.
 
-Indexes: products(category_id, is_active), products(slug), trigram/full-text index on product name, orders(user_id, created_at desc), orders(status), orders(payment_status), order_items(order_id), cart_items(cart_id), addresses(user_id). Unique: product slug/sku, category slug, order_number, idempotency_key, one default address per user.
+Indexes: products(category_id, is_active), products(slug), products(sku unique), products(barcode), trigram/text index on product name, orders(status, created_at desc), orders(order_number), order_items(order_id).
 
-Every `CREATE TABLE` is followed by explicit GRANTs, then RLS enable, then policies.
+Each `CREATE TABLE` is followed by explicit GRANTs, then RLS enable, then policies.
 
-## 4. Seed data (development only)
+## 4. RLS / security
 
-- **Store settings**: name "De Silva Mini Mart", description "Online Grocery / Mini Mart", currency PHP ₱, timezone Asia/Manila, logo empty (placeholder mark using the store name), address / city / latitude / longitude = "TO BE CONFIGURED". The provided Google Maps link is treated as a reference only — no coordinates are invented or hard-coded; the owner sets them in Admin → Store Settings.
-- **Payment settings**: bank name, account name, account number, IBAN, GCash name, GCash number, GCash QR = "TO BE CONFIGURED", with the stated default instruction texts. COD enabled by default, with optional min/max order fields.
-- **Delivery settings**: free-delivery minimum ₱1,000, free radius 2 KM; City zone seeded active with min ₱2,000, max ₱4,000, fee and radius to be set by admin; default delivery fee configurable.
-- **Catalog**: 13 categories as listed, a handful of brands, and 30–50 realistic sample grocery products with name, SKU, category, brand where applicable, description, unit, PHP pricing, sale price on some, stock, min stock, image and active status. Images are uploaded into the Supabase `product-images` bucket during seeding so the app never depends on third-party URLs. Clearly development data; admin replaces it with the real catalog.
+- `products`, `categories`, `store_settings`: public SELECT of active rows only, through views/column projections that exclude `cost_price`; all writes admin-only.
+- `orders`, `order_items`, `order_status_history`, `inventory_adjustments`: **no anon access at all.** Guests create orders through a public server function that validates input, re-prices from the DB, and inserts with elevated privileges after its own checks. Order lookup requires order number **plus** the mobile number used at checkout, served by a server function that returns only that order — no enumeration, no listing.
+- Admin reads/writes of orders, products, inventory and settings require `has_role()` server-side; route gating is UX only.
+- Validation: zod schemas shared between the form and the server function (name, mobile format, optional email, notes length, quantities).
 
-## 5. Order data integrity
+## 5. Storage
 
-`order_items` never joins `products` for display — name, sku, unit, unit price, qty and line total are snapshotted at placement. Products are soft-deleted (`is_active=false`), never hard-deleted, so history stays intact.
+- `product-images` and `store-assets` (logo) — public read, admin write. Product images uploaded by admin; a neutral placeholder renders when a product has no image. Seeded sample images are uploaded to storage, not linked to third-party URLs.
 
-## 6. RLS / security strategy
+## 6. Customer pages
 
-- `profiles`, `addresses`, `carts`, `cart_items`, `orders`, `order_items`, `payments`, `notifications`: access only where `auth.uid()` owns the row (children scoped through their parent).
-- Customers may upload a receipt + reference number, but cannot update `payments.status`; transitions to Verified / Rejected / Collected / Refunded happen only in admin server functions that re-check `has_role(auth.uid(),'admin')`.
-- Customers cannot insert or update `user_roles` — role grants are admin-only.
-- `products`, `categories`, `brands`, `delivery_zones`, and the display fields of `store_settings` / `payment_settings`: public SELECT for active rows; writes admin-only.
-- `inventory_transactions`, other users' orders, all settings writes: admin-only.
-- Admin route gating is UX; RLS + server-side role checks are the security boundary.
+- `/` Home — logo/name, nav, search, categories, featured products, popular products, product cards, cart button, **Store Pickup notice**, footer, "Shop Now" CTA.
+- `/shop` — product grid with search, category filter, price range (if practical), sorting, availability, add to cart.
+- `/product/$slug` — image, name, description, price, unit, availability, quantity selector capped at stock, add to cart.
+- `/categories` and `/category/$slug` — category browsing.
+- `/cart` — items, quantity controls, unit price, line subtotal, remove, total, checkout CTA.
+- `/checkout` — name, mobile, optional email, order notes; "Pickup Method: Store Pickup" (no address); order summary; Place Order.
+- `/order/$orderNumber` — Order Confirmed: order number, customer name, items, total, pickup method, date/time, current status, and "Please wait for the store to confirm that your order is ready for pickup." Status reflects admin changes on refresh.
+- Mobile-first: sticky cart button, large touch targets, simple nav, responsive cards; tablet/desktop layouts scale up.
 
-## 7. Storage buckets
+Reusable components: StoreLogo, ProductCard, ProductGrid, QuantityStepper, PriceTag, CategoryChip, StatusBadge, EmptyState, OrderSummary, SearchBar, AdminTable, ConfirmDialog.
 
-- `product-images`, `store-assets` (logo, GCash QR), `avatars` — public read; admin write (self-write for avatars).
-- `payment-receipts` — **private**, paths `{user_id}/{order_id}/…`. Owning customer and admins only; viewed through short-lived signed URLs issued by a server function after an ownership/role check. No public URLs ever.
+## 7. Admin pages (`/admin`, "De Silva Mini Mart Admin")
 
-## 8. Customer pages
+- **Dashboard** — cards: total orders, pending, confirmed, ready for pickup, completed, total products, low-stock products; plus recent orders list.
+- **Orders** — list with order number, customer, mobile, total, pickup method, date/time, status; detail view with items and a status changer (Pending → Confirmed → Preparing → Ready for Pickup → Completed, or Cancelled); every change writes status history.
+- **Products** — create/edit/enable/disable/delete (soft-delete when referenced), all fields incl. SKU, barcode, cost price, unit, image upload.
+- **Categories** — create, edit, delete (blocked or reassigned when products reference it).
+- **Inventory** — product, SKU, current stock, low-stock indicator, active flag, manual stock adjustment with reason logged to `inventory_adjustments`.
+- **Import / Export** — see below.
+- **Settings** — store name, logo, description, contact number, email, pickup instructions, currency, low-stock threshold.
+- `/admin/login` for staff sign-in; unauthenticated or non-admin users are redirected out.
 
-`/` (welcome to De Silva Mini Mart: search, categories, featured, best sellers, discounted, free-delivery banner, footer) · `/categories` · `/category/$slug` · `/products` (search, category filter, price sort, in-stock and discount filters) · `/product/$slug` · `/cart` · `/checkout` ("De Silva Mini Mart Checkout") · `/order/$orderNumber` (confirmation "Thank you for shopping at De Silva Mini Mart!" + tracking timeline) · `/auth` · `/account`, `/account/addresses`, `/account/orders`.
-Mobile-first with bottom nav (Home, Categories, Cart, Orders, Account); desktop header nav. Page title: "De Silva Mini Mart — Online Grocery" with per-route titles/descriptions.
-Shared components reused by storefront and admin: ProductCard, ProductGrid, QuantityStepper, PriceTag, CategoryChip, StatusBadge, EmptyState, AddressForm/Card, OrderSummary, StoreLogo (logo or name fallback).
+## 8. Order & inventory flow
 
-## 9. Admin pages ("De Silva Mini Mart Admin")
+Place Order (single server function): validate customer fields → re-load products → reject inactive/out-of-stock/over-stock lines → re-price and recompute totals from the DB → generate `DSM-YYYYMMDD-####` via a per-day server-side sequence → insert order + snapshot items + first status history → **deduct stock atomically** (no negative stock) and log `inventory_adjustments` → return the order number. Duplicate clicks blocked by an `idempotency_key` unique constraint plus a disabled submit button. Cancelling an order restores stock via compensating adjustments. Stock ≤ 0 disables Add to Cart; low-stock badge uses the configurable threshold (default 5).
 
-`/admin` dashboard (today's orders, pending orders, pending payment verifications, today's sales, total sales, low stock, out of stock) · `/admin/orders` + `/admin/orders/$id` · `/admin/products` (+ form, image upload) · `/admin/categories` · `/admin/inventory` · `/admin/customers` · `/admin/settings/store` · `/admin/settings/payments` · `/admin/settings/delivery`.
+## 9. CSV / Excel import
 
-## 10. Payment flow
+Admin uploads a CSV with columns: SKU, Barcode, Product Name, Description, Category, Price, Cost Price, Stock Quantity, Unit, Active. A "Download Sample CSV Template" button emits the same header row.
+Parse client-side, validate server-side: required fields present, product name non-empty, numeric and non-negative price/cost/stock, valid unit, duplicate SKU detection within the file and against the DB, unknown categories flagged (with an option to create them). A **preview table** shows per-row outcome before committing; invalid rows are never imported. Existing SKUs update in place, new SKUs insert. Result summary: imported / updated / skipped / failed, with row-level error messages. Stock changes from an import are logged as `inventory_adjustments` with reason `import`.
 
-Bank Transfer / GCash: order created with payment_status `Pending` → customer sees admin-configured bank or GCash details from settings → uploads receipt + amount + reference number → `Receipt Uploaded` → admin opens the order, views the signed-URL receipt, checks reference and amount, then `Verified` or `Rejected` (reason required). The customer sees the rejection reason and can upload a corrected receipt.
-COD: enabled by default, no upload; `Pending Collection` → admin marks `Collected` after delivery. `Refunded` is admin-only.
-The `payments` table carries method/provider fields, so an automated gateway can be added later without schema change.
+## 10. CSV / Excel export
 
-## 11. Delivery calculation (server-side, recomputed at checkout and at placement)
+Products export with the identical column set (UTF-8 BOM, CRLF, quoted fields) so the file round-trips Loyverse → CSV → De Silva Mini Mart → CSV → Loyverse. Orders export (order number, date, customer, mobile, status, total, item lines) added if it fits the phase. SKU and barcode are always carried for future POS sync. The UI states clearly that this is manual CSV interop, **not** a live Loyverse sync.
 
-Haversine distance between admin-configured store lat/lng and the address lat/lng — no paid map API.
-1. **Free delivery** — subtotal ≥ ₱1,000 AND distance ≤ 2 KM → ₱0. Banner: "🎉 FREE DELIVERY! Spend ₱1,000 or more and get FREE DELIVERY within 2 KM."; below threshold the dynamic "Add ₱X more to unlock FREE DELIVERY within 2 KM." updates as the cart changes.
-2. **City delivery** — matching active `delivery_zones` row (city + min/max order + radius) → configured city fee (never assumed free).
-3. **Default** — configured default delivery fee.
-Until store coordinates are configured, the calculator falls back to the default fee and the admin sees a "store location not configured" notice. Address coordinates in the MVP come from browser geolocation with manual lat/lng entry as fallback; a map picker or geocoding can be added later with no schema change.
+## 11. Implementation phases
 
-## 12. Order flow
+1. **Foundation** — enable Cloud; one migration (schema + grants + RLS + `has_role()` + storage buckets/policies + store settings + 7 seed categories + ~30 sample products); admin auth + admin gate.
+2. **Storefront** — branding/layout shell, mobile nav + sticky cart, home, shop, categories, product details.
+3. **Cart & checkout** — cart hook and page, pickup checkout, place-order server function, order confirmation + status lookup.
+4. **Admin core** — dashboard, orders list/detail with status changes, products CRUD with image upload, categories.
+5. **Inventory & CSV** — inventory page with manual adjustments and low-stock threshold, import (template, validate, preview, result) and export.
+6. **QA** — RLS and admin-route testing, input validation, stock edge cases (zero stock, over-order, cancel restock), duplicate-order test, mobile/tablet/desktop pass, error and loading states, build verification, and the end-to-end flow: browse → cart → pickup checkout → order created → admin status update → customer sees updated status.
 
-Address → delivery calculation → payment method → review → place. Placement runs in one server function: re-validate cart, re-price from DB, re-check stock, recompute delivery and totals, generate the order number, insert order + items + payment + inventory transactions, decrement stock atomically (no negative inventory), clear cart, write first status history row. Duplicate submissions blocked by a client-generated `idempotency_key` unique constraint plus a disabled submit button.
-Order number format `DSM-YYYYMMDD-####` (e.g. DSM-20260813-0001), generated server-side with a per-day sequence; unique, and separate from the uuid primary key.
-Statuses: Pending → Confirmed → Preparing → Ready for Delivery → Out for Delivery → Delivered (or Cancelled), shown as a timestamped timeline from `order_status_history`. Cancellation restocks via compensating inventory transactions.
+## 12. Risks & notes
 
-## 13. Inventory flow
+- Guest orders have no account, so the confirmation link (order number + mobile) is the only way back to an order — the confirmation page makes that explicit.
+- CSV encoding: Excel needs the BOM; category names must match exactly or be created during import.
+- Concurrent orders on the last unit — resolved by server-side re-validation and atomic decrements.
+- Deleting a product used by past orders is prevented in favour of deactivation, preserving history.
 
-Stock status derives from `stock_qty` vs `min_stock` (In Stock / Low Stock / Out of Stock). Every change writes an `inventory_transactions` row. Add-to-cart and checkout validate stock; placement re-validates server-side and fails cleanly if an item ran out.
+## 13. To confirm
 
-## 14. Implementation phases
-
-1. **Foundation** — enable Cloud; single migration (schema + grants + RLS + `has_role()` + storage buckets/policies + store/payment/delivery settings + sample data); auth pages, profile trigger, admin gate.
-2. **Storefront** — De Silva Mini Mart branding and layout shell, bottom nav, home, categories, product listing, search, product details, responsive mobile layout.
-3. **Shopping** — cart, addresses, checkout, order summary.
-4. **Delivery + payment** — distance calculation, ₱1,000 / 2 KM free delivery, city delivery, Bank Transfer, GCash, COD, receipt upload.
-5. **Orders** — order creation, order number, confirmation, tracking, history.
-6. **Admin** — dashboard, products, categories, inventory, orders, payment verification, store/payment/delivery settings.
-7. **Final QA** — RLS testing, storage security, checkout, inventory, payment, mobile, error handling, build verification.
-
-Phases 1–5 are the launchable core; Phase 6 is required before real trading.
-
-## 15. Dependencies
-
-None beyond what is installed. No map SDK, no payment SDK, no animation library.
-
-## 16. Risks
-
-- Manual payment verification is an operational bottleneck — mitigated with a clear admin queue.
-- Store coordinates unset at launch → free-delivery rule inactive until configured; surfaced as an admin warning.
-- Address coordinate accuracy without a map picker — geolocation plus admin override on the order.
-- Stock races on concurrent orders — server-side re-validation and atomic decrements.
-- Receipt privacy — private bucket + signed URLs only.
-- Rounding errors — integer centavos throughout.
-
-## 17. Credit efficiency
-
-One large migration instead of many; one small shared component library reused by storefront and admin; shadcn primitives untouched; one settings pattern for store/payment/delivery; no animations, marketing sections, analytics, AI recommendations, loyalty, referrals, chat, rider GPS, multi-vendor, automated gateway or complex maps. Schema leaves room for those later.
-
-## 18. Still to be provided by the owner (via Admin, not code)
-
-Real store address, city, latitude/longitude, phone, email, logo, bank details, GCash details and QR, city delivery fee and default delivery fee, and the real product catalog. Development proceeds with placeholders — nothing is blocked.
+1. Are order-number lookups by order number + mobile acceptable, or should the confirmation page be link-only (no lookup form)?
+2. Should the CSV importer be allowed to auto-create unknown categories, or always reject those rows?
+3. Any real product data to seed, or proceed with ~30 sample mini-mart products the admin later replaces via import?
