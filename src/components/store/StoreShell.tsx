@@ -1,8 +1,9 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
-import { Menu, Search, ShoppingBasket, X } from "lucide-react";
+import { Menu, Search, ShoppingBasket, User, X } from "lucide-react";
 import { LOGO_URL } from "@/lib/brand";
 import { useCart } from "@/lib/cart";
+import { useSession } from "@/lib/use-session";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -12,6 +13,26 @@ const NAV = [
   { to: "/orders", label: "Track Order" },
   { to: "/about", label: "Visit Us" },
 ] as const;
+
+function AccountButton() {
+  const { user, loading } = useSession();
+  if (loading) return null;
+  return user ? (
+    <Button asChild variant="outline" className="gap-2 rounded-full" title="My account">
+      <Link to="/account">
+        <User className="size-4" />
+        <span className="hidden sm:inline">Account</span>
+      </Link>
+    </Button>
+  ) : (
+    <Button asChild variant="outline" className="gap-2 rounded-full">
+      <Link to="/account/auth" search={{ redirect: "", mode: "signin" }}>
+        <User className="size-4" />
+        <span className="hidden sm:inline">Sign in</span>
+      </Link>
+    </Button>
+  );
+}
 
 export function StoreLogo({ className = "h-11 w-11" }: { className?: string }) {
   return (
