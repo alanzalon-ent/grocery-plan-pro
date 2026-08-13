@@ -8,7 +8,7 @@ import { StoreShell } from "@/components/store/StoreShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatDate } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/account/")({
   head: () => ({
@@ -107,7 +107,7 @@ function AccountPage() {
               <Input id="p-email" value={data?.profile?.email ?? ""} readOnly disabled />
             </div>
             <p className="text-xs text-muted-foreground">
-              Member since {data?.profile ? formatDate(data.profile.created_at) : "—"}
+              Member since {data?.profile ? formatDateTime(data.profile.created_at) : "—"}
             </p>
             <Button type="submit" className="rounded-full" disabled={save.isPending}>
               {save.isPending ? "Saving…" : "Save profile"}
