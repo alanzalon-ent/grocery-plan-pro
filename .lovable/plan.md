@@ -144,15 +144,26 @@ Each phase ends with a regression check of the phases before it.
 
 ## 13. Testing plan
 
-Guest checkout end to end; stock validation (zero stock, over-order, quantity cap); concurrent orders on the last unit; duplicate-submit prevention; cancellation restock and adjustment record; CSV import (valid, invalid, duplicate SKU, unknown category, update vs insert); CSV export opened in Excel; admin authorization (signed-out and non-admin users blocked from `/admin/*` and from admin server fns); RLS probes as anon for orders, adjustments, cost price and settings; mobile/tablet/desktop responsiveness; order lookup returns only the matching order and rejects a wrong mobile.
+Guest checkout end to end; stock validation (zero stock, over-order, quantity cap); concurrent orders on the last unit; duplicate-submit prevention; CSV import (valid, invalid, duplicate SKU, unknown category, update vs insert); CSV export opened in Excel; mobile/tablet/desktop responsiveness.
+
+Security-specific cases:
+- `/order/$orderNumber` with **no** token → no order data, redirected to lookup.
+- Wrong/edited token, and a valid token paired with a different order number → rejected, generic error.
+- Order lookup with a wrong mobile → rejected; correct pair → exactly that one order.
+- Sequential order-number probing returns nothing useful.
+- Cancel the same order twice (including two concurrent requests) → one cancellation, stock restored exactly once, one set of `cancel` adjustments.
+- Cancel a completed order, and every illegal transition (`pending → completed`, `completed → cancelled`, `cancelled → completed`) → rejected, no inventory or history writes.
+- Two simultaneous checkouts → distinct order numbers.
+- Anon RLS probes on orders, order_items, status history, adjustments, order_counters, user_roles → denied; anon product/settings reads never include `cost_price` or admin-only settings.
+- Signed-out and signed-in non-admin users blocked from `/admin/*` and from every admin server fn; no path exists for a user to grant themselves the admin role.
 
 ## 14. V1 scope check
 
-**Included**: guest shopping, guest checkout, Store Pickup only, catalog, search, categories, cart, orders with status history, inventory with adjustments and low-stock, admin dashboard and management, CSV/Excel import and export, image storage, sample data, responsive mobile-first design.
+**Included**: guest shopping, guest checkout, Store Pickup, product catalog, search, categories, cart, orders, order status, inventory, CSV/Excel import, CSV/Excel export, admin dashboard, admin product management, admin category management, admin inventory management, admin order management, admin settings, product image storage, the official De Silva Mini Mart logo.
 
 **Not included** (explicitly not built): delivery, online payment, customer accounts, customer registration, staff role, staff dashboard, direct Loyverse API integration, multi-store management, loyalty system.
 
 ## 15. Questions / decisions
 
-1. Admin account: create the first admin from an email you provide, or should I set up a sign-up flow whose first user is promoted to admin?
+1. Admin account: give me the email address for the initial admin — I will provision that single account through the controlled setup step (no signup flow, no first-user promotion).
 2. Real store details for Settings (phone, email, pickup instructions) — provide now, or seed placeholders you edit later in Admin Settings?
