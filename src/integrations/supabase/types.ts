@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_allowlist: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          invited_by: string | null
+          is_active: boolean
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          invited_by?: string | null
+          is_active?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          invited_by?: string | null
+          is_active?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -195,6 +222,7 @@ export type Database = {
           access_token: string
           cancelled_at: string | null
           created_at: string
+          customer_id: string | null
           customer_name: string
           email: string | null
           fulfillment_method: string
@@ -211,6 +239,7 @@ export type Database = {
           access_token: string
           cancelled_at?: string | null
           created_at?: string
+          customer_id?: string | null
           customer_name: string
           email?: string | null
           fulfillment_method?: string
@@ -227,6 +256,7 @@ export type Database = {
           access_token?: string
           cancelled_at?: string | null
           created_at?: string
+          customer_id?: string | null
           customer_name?: string
           email?: string | null
           fulfillment_method?: string
@@ -309,18 +339,24 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          mobile: string | null
+          updated_at: string
         }
         Insert: {
           created_at?: string
           email?: string | null
           full_name?: string | null
           id: string
+          mobile?: string | null
+          updated_at?: string
         }
         Update: {
           created_at?: string
           email?: string | null
           full_name?: string | null
           id?: string
+          mobile?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -389,6 +425,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_add_allowlisted_email: { Args: { p_email: string }; Returns: Json }
       admin_adjust_stock: {
         Args: { p_change: number; p_note: string; p_product_id: string }
         Returns: Json
@@ -405,6 +442,13 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_list_allowlist: { Args: never; Returns: Json }
+      admin_remove_allowlisted_email: { Args: { p_id: string }; Returns: Json }
+      admin_set_allowlist_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: Json
+      }
+      claim_admin_access: { Args: never; Returns: boolean }
       get_order_by_token: {
         Args: { p_order_number: string; p_token: string }
         Returns: Json
@@ -422,6 +466,7 @@ export type Database = {
         Args: { p_mobile: string; p_order_number: string }
         Returns: Json
       }
+      my_orders: { Args: never; Returns: Json }
       next_order_number: { Args: never; Returns: string }
       order_public_json: { Args: { p_order_id: string }; Returns: Json }
       place_order: {
@@ -435,6 +480,7 @@ export type Database = {
         }
         Returns: Json
       }
+      sync_admin_roles: { Args: never; Returns: undefined }
     }
     Enums: {
       adjustment_reason: "order" | "cancel" | "manual" | "import"
