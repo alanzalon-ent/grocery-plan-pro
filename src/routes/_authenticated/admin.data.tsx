@@ -11,18 +11,9 @@ export const Route = createFileRoute("/_authenticated/admin/data")({
   component: AdminData,
 });
 
-const PRODUCT_HEADERS = [
-  "sku",
-  "barcode",
-  "name",
-  "description",
-  "category",
-  "price",
-  "cost_price",
-  "stock",
-  "unit",
-  "active",
-];
+const PRODUCT_HEADERS = ["name", "category", "price", "sakada_price", "image_url", "active"];
+const BACKUP_HEADERS = ["id", ...PRODUCT_HEADERS];
+
 
 function toCsv(headers: string[], rows: (string | number)[][]) {
   const escape = (value: string | number) => {
@@ -101,21 +92,25 @@ function AdminData() {
     onError: () => toast.error("Import failed. Check the file format."),
   });
 
+  const productRow = (p: any) => [
+    p.name,
+    (catalog.data?.categories ?? []).find((c: any) => c.id === p.category_id)?.name ?? "",
+    (p.price_cents / 100).toFixed(2),
+    p.sakada_price_cents == null ? "" : (p.sakada_price_cents / 100).toFixed(2),
+    p.image_url ?? "",
+    p.is_active ? "TRUE" : "FALSE",
+  ];
+
   const exportProducts = () => {
-    const rows = (catalog.data?.products ?? []).map((p: any) => [
-      p.sku,
-      p.barcode ?? "",
-      p.name,
-      p.description ?? "",
-      p.categories?.name ?? "",
-      (p.price_cents / 100).toFixed(2),
-      (p.cost_price_cents / 100).toFixed(2),
-      p.stock_qty,
-      p.unit,
-      p.is_active ? "TRUE" : "FALSE",
-    ]);
+    const rows = (catalog.data?.products ?? []).map(productRow);
     download(`desilva-products-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(PRODUCT_HEADERS, rows));
   };
+
+  const exportBackup = () => {
+    const rows = (catalog.data?.products ?? []).map((p: any) => [p.id, ...productRow(p)]);
+    download(`desilva-products-backup-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(BACKUP_HEADERS, rows));
+  };
+
 
   const exportOrders = () => {
     const rows = (orders.data?.orders ?? []).map((o: any) => [
