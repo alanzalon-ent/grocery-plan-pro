@@ -33,31 +33,22 @@ export const Route = createFileRoute("/_authenticated/admin/products")({
 type ProductForm = {
   id?: string;
   name: string;
-  sku: string;
-  barcode: string;
   category_id: string;
-  description: string;
   price: string;
-  cost_price: string;
-  stock: string;
-  unit: string;
+  sakada_price: string;
   image_url: string;
   is_active: boolean;
 };
 
 const EMPTY: ProductForm = {
   name: "",
-  sku: "",
-  barcode: "",
   category_id: "",
-  description: "",
   price: "0",
-  cost_price: "0",
-  stock: "0",
-  unit: "pc",
+  sakada_price: "",
   image_url: "",
   is_active: true,
 };
+
 
 function AdminProducts() {
   const queryClient = useQueryClient();
@@ -76,17 +67,14 @@ function AdminProducts() {
         data: {
           ...(input.id ? { id: input.id } : {}),
           name: input.name.trim(),
-          sku: input.sku.trim(),
-          barcode: input.barcode.trim(),
           category_id: input.category_id || null,
-          description: input.description.trim(),
           price_cents: Math.round(Number(input.price) * 100),
-          cost_price_cents: Math.round(Number(input.cost_price) * 100),
-          stock_qty: Math.round(Number(input.stock)),
-          unit: input.unit,
+          sakada_price_cents:
+            input.sakada_price.trim() === "" ? null : Math.round(Number(input.sakada_price) * 100),
           image_url: input.image_url.trim(),
           is_active: input.is_active,
         },
+
       }),
     onSuccess: (result) => {
       if (!result.ok) {
@@ -103,11 +91,11 @@ function AdminProducts() {
   const products = (data?.products ?? []).filter((p: any) => {
     const q = term.trim().toLowerCase();
     if (!q) return true;
-    return `${p.name} ${p.sku} ${p.barcode ?? ""}`.toLowerCase().includes(q);
+    return p.name.toLowerCase().includes(q);
   });
 
   const categories = data?.categories ?? [];
-  const threshold = data?.lowStockThreshold ?? 5;
+
 
   return (
     <div>
@@ -126,7 +114,7 @@ function AdminProducts() {
           <Input
             value={term}
             onChange={(e) => setTerm(e.target.value)}
-            placeholder="Search products by name, SKU or barcode"
+            placeholder="Search products by name"
             className="max-w-sm"
           />
           {isLoading ? (
@@ -137,10 +125,8 @@ function AdminProducts() {
                 <thead className="bg-muted/60 text-left">
                   <tr>
                     <th className="px-4 py-3 font-medium">Product</th>
-                    <th className="px-4 py-3 font-medium">SKU</th>
                     <th className="px-4 py-3 font-medium">Price</th>
-                    <th className="px-4 py-3 font-medium">Cost</th>
-                    <th className="px-4 py-3 font-medium">Stock</th>
+                    <th className="px-4 py-3 font-medium">SAKADA price</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3" />
                   </tr>
@@ -149,16 +135,11 @@ function AdminProducts() {
                   {products.map((product: any) => (
                     <tr key={product.id}>
                       <td className="px-4 py-3 font-medium">{product.name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{product.sku}</td>
                       <td className="px-4 py-3">{formatPeso(product.price_cents)}</td>
                       <td className="px-4 py-3 text-muted-foreground">
-                        {formatPeso(product.cost_price_cents)}
-                      </td>
-                      <td className="px-4 py-3">
-                        {product.stock_qty}
-                        {product.stock_qty <= threshold && (
-                          <Badge className="ml-2 bg-highlight/20 text-highlight">Low</Badge>
-                        )}
+                        {product.sakada_price_cents == null
+                          ? "—"
+                          : formatPeso(product.sakada_price_cents)}
                       </td>
                       <td className="px-4 py-3">
                         {product.is_active ? (
@@ -175,14 +156,12 @@ function AdminProducts() {
                             setForm({
                               id: product.id,
                               name: product.name,
-                              sku: product.sku,
-                              barcode: product.barcode ?? "",
                               category_id: product.category_id ?? "",
-                              description: product.description ?? "",
                               price: (product.price_cents / 100).toFixed(2),
-                              cost_price: (product.cost_price_cents / 100).toFixed(2),
-                              stock: String(product.stock_qty),
-                              unit: product.unit,
+                              sakada_price:
+                                product.sakada_price_cents == null
+                                  ? ""
+                                  : (product.sakada_price_cents / 100).toFixed(2),
                               image_url: product.image_url ?? "",
                               is_active: product.is_active,
                             })
@@ -199,6 +178,7 @@ function AdminProducts() {
           )}
         </TabsContent>
 
+
         <TabsContent value="categories" className="mt-4">
           <CategoryManager categories={categories} onChanged={refresh} />
         </TabsContent>
@@ -209,8 +189,9 @@ function AdminProducts() {
           <DialogHeader>
             <DialogTitle>{form?.id ? "Edit product" : "Add product"}</DialogTitle>
             <DialogDescription>
-              Cost price is internal and never shown to customers.
+              The SAKADA price is internal and only shown to approved store accounts.
             </DialogDescription>
+
           </DialogHeader>
           {form && (
             <form
@@ -230,24 +211,8 @@ function AdminProducts() {
                     required
                   />
                 </div>
-                <div>
-                  <Label htmlFor="p-sku">SKU</Label>
-                  <Input
-                    id="p-sku"
-                    value={form.sku}
-                    onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="p-barcode">Barcode</Label>
-                  <Input
-                    id="p-barcode"
-                    value={form.barcode}
-                    onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-                  />
-                </div>
-                <div>
+                <div className="sm:col-span-2">
+
                   <Label>Category</Label>
                   <Select
                     value={form.category_id || "none"}
@@ -269,21 +234,6 @@ function AdminProducts() {
                   </Select>
                 </div>
                 <div>
-                  <Label>Unit</Label>
-                  <Select value={form.unit} onValueChange={(value) => setForm({ ...form, unit: value })}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {UNITS.map((unit) => (
-                        <SelectItem key={unit} value={unit}>
-                          {unit}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
                   <Label htmlFor="p-price">Selling price (₱)</Label>
                   <Input
                     id="p-price"
@@ -296,26 +246,15 @@ function AdminProducts() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="p-cost">Cost price (₱)</Label>
+                  <Label htmlFor="p-sakada">SAKADA price (₱)</Label>
                   <Input
-                    id="p-cost"
+                    id="p-sakada"
                     type="number"
                     step="0.01"
                     min="0"
-                    value={form.cost_price}
-                    onChange={(e) => setForm({ ...form, cost_price: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="p-stock">Stock on hand</Label>
-                  <Input
-                    id="p-stock"
-                    type="number"
-                    min="0"
-                    value={form.stock}
-                    onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                    required
+                    placeholder="Same as selling price"
+                    value={form.sakada_price}
+                    onChange={(e) => setForm({ ...form, sakada_price: e.target.value })}
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -327,15 +266,7 @@ function AdminProducts() {
                     placeholder="https://…"
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="p-desc">Description</Label>
-                  <Textarea
-                    id="p-desc"
-                    rows={3}
-                    value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  />
-                </div>
+
                 <div className="flex items-center gap-3 sm:col-span-2">
                   <Switch
                     id="p-active"

@@ -76,7 +76,7 @@ function Shop() {
     let list = data.products.filter((p) => {
       if (categoryId && p.category_id !== categoryId) return false;
       if (!q) return true;
-      return `${p.name} ${p.sku} ${p.description ?? ""}`.toLowerCase().includes(q);
+      return p.name.toLowerCase().includes(q);
     });
     if (search.sort === "price-asc") list = [...list].sort((a, b) => a.price_cents - b.price_cents);
     else if (search.sort === "price-desc") list = [...list].sort((a, b) => b.price_cents - a.price_cents);

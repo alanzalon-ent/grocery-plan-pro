@@ -77,7 +77,7 @@ function CartPage() {
                       {line.name}
                     </Link>
                     <span className="text-xs text-muted-foreground">
-                      {formatPeso(line.price_cents)} per {line.unit}
+                      {formatPeso(line.price_cents)} each
                     </span>
                     <div className="mt-auto flex items-center gap-2 pt-2">
                       <div className="flex items-center rounded-full border border-border">
@@ -96,7 +96,7 @@ function CartPage() {
                           size="icon"
                           className="size-8 rounded-full"
                           aria-label="Increase quantity"
-                          disabled={line.quantity >= line.stock_qty}
+                          disabled={line.quantity >= 999}
                           onClick={() => setQuantity(line.product_id, line.quantity + 1)}
                         >
                           <Plus className="size-3.5" />

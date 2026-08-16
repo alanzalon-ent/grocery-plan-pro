@@ -53,7 +53,7 @@ export const Route = createFileRoute("/")({
 function Home() {
   const { data } = useSuspenseQuery(storefrontQuery);
   const settings = data.settings;
-  const featured = data.products.filter((p) => p.stock_qty > 0).slice(0, 8);
+  const featured = data.products.slice(0, 8);
 
   return (
     <StoreShell

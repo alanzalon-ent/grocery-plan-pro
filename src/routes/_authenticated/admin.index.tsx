@@ -20,7 +20,7 @@ function AdminDashboard() {
     { label: "Ready for pickup", value: data.stats.ready },
     { label: "Completed", value: data.stats.completed },
     { label: "Products", value: data.stats.totalProducts },
-    { label: "Low stock", value: data.stats.lowStock },
+    
     { label: "Cancelled", value: data.stats.cancelled },
   ];
 

@@ -4,12 +4,11 @@ export type CartLine = {
   product_id: string;
   slug: string;
   name: string;
-  unit: string;
   price_cents: number;
   image_url: string | null;
   quantity: number;
-  stock_qty: number;
 };
+
 
 type CartContextValue = {
   lines: CartLine[];
@@ -49,7 +48,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [lines, hydrated]);
 
   const value = React.useMemo<CartContextValue>(() => {
-    const clamp = (qty: number, stock: number) => Math.max(1, Math.min(qty, Math.max(stock, 1)));
+    const clamp = (qty: number) => Math.max(1, Math.min(qty, 999));
     return {
       lines,
       hydrated,
@@ -61,18 +60,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           if (existing) {
             return prev.map((l) =>
               l.product_id === line.product_id
-                ? { ...l, ...line, quantity: clamp(l.quantity + quantity, line.stock_qty) }
+                ? { ...l, ...line, quantity: clamp(l.quantity + quantity) }
                 : l,
             );
           }
-          return [...prev, { ...line, quantity: clamp(quantity, line.stock_qty) }];
+          return [...prev, { ...line, quantity: clamp(quantity) }];
         }),
       setQuantity: (productId, quantity) =>
         setLines((prev) =>
-          prev.map((l) =>
-            l.product_id === productId ? { ...l, quantity: clamp(quantity, l.stock_qty) } : l,
-          ),
+          prev.map((l) => (l.product_id === productId ? { ...l, quantity: clamp(quantity) } : l)),
         ),
+
       remove: (productId) => setLines((prev) => prev.filter((l) => l.product_id !== productId)),
       clear: () => setLines([]),
     };

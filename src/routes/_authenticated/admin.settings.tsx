@@ -27,7 +27,7 @@ type Form = {
   email: string;
   pickup_instructions: string;
   currency: string;
-  low_stock_threshold: string;
+
 };
 
 function AdminSettings() {
@@ -46,7 +46,7 @@ function AdminSettings() {
         email: s.email ?? "",
         pickup_instructions: s.pickup_instructions ?? "",
         currency: s.currency ?? "PHP",
-        low_stock_threshold: String(s.low_stock_threshold ?? 5),
+
       });
     }
   }, [data, form]);
@@ -62,7 +62,7 @@ function AdminSettings() {
           email: input.email,
           pickup_instructions: input.pickup_instructions,
           currency: input.currency,
-          low_stock_threshold: Math.round(Number(input.low_stock_threshold) || 0),
+
         },
       }),
     onSuccess: (result) => {
@@ -89,8 +89,9 @@ function AdminSettings() {
     <div className="max-w-2xl">
       <h1 className="text-2xl font-700 text-primary">Store settings</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        The low-stock threshold is internal only and never shown to customers.
+        Only the details below are shown to customers on the storefront.
       </p>
+
 
       <form
         className="mt-6 space-y-5 rounded-2xl border border-border bg-card p-5"
@@ -130,11 +131,8 @@ function AdminSettings() {
             <Label htmlFor="s-currency">Currency code</Label>
             <Input id="s-currency" required {...field("currency")} />
           </div>
-          <div>
-            <Label htmlFor="s-threshold">Low stock threshold</Label>
-            <Input id="s-threshold" type="number" min="0" required {...field("low_stock_threshold")} />
-          </div>
         </div>
+
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? "Saving…" : "Save settings"}
         </Button>
