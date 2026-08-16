@@ -100,12 +100,23 @@ New table `stores`: `id`, `owner_id`, `store_name`, `store_address`, `contact_nu
 
 ## 11. Import / export
 
-CSV columns, exactly: `Product Name`, `Price`, `SAKADA Price`, `Product Image`. An optional leading `Product ID` column is accepted on import (and emitted on export as a hidden-from-storefront internal reference) so round-tripping is exact.
+Standard product export columns, exactly: `Product Name`, `Price`, `SAKADA Price`, `Product Image`. No `Product ID` — the standard file stays clean for everyday use.
+
+A separate **Internal backup export** (clearly labelled, admin-only) adds a leading `Product ID` column for exact round-tripping. Import accepts `Product ID` when present, so a backup file re-imports precisely; the standard file matches by name.
 
 - Import pipeline: upload → parse → validate (name required; price required and non-negative; SAKADA price optional and non-negative; image optional) → match → preview → confirm.
 - Matching order: exact `Product ID` when present → exact normalized name match → fuzzy name candidates. Fuzzy candidates are never auto-applied; the preview lists each as "possible match" with the target product shown, and the admin picks update-this / create-new / skip per row. Rows with no match default to create.
 - Preview summary shows create / update / uncertain / error counts before anything is written.
 - Export: UTF-8 BOM, CRLF, fully quoted, catalog only, Excel-clean.
+
+## 11a. Phase 1 audit results (read-only, completed)
+
+Current records: 4 customer profiles (all with mobile and email), 6 orders (4 completed, 2 confirmed; 5 linked to an account), 13 order items (all still linked to a live product), 34 products (all active, all with cost price and stock, none with an image), 7 categories, 13 inventory adjustments, 24 status-history rows, 2 admin allowlist entries, 2 role rows.
+
+Implications: nothing is orphaned, so dropping inventory and product columns is safe once the CSV backup exists. The one order without `customer_id` predates customer accounts and stays as a snapshot-only historical order. No product images exist yet, so the catalog UI must look right without images.
+
+Writing the CSV backup files needs build mode (plan mode is read-only). On approval, the first action is exporting products, orders, order items, status history, inventory adjustments, categories, profiles and the admin allowlist to downloadable CSVs — then stopping for your review before any migration.
+
 
 ## 12. Security
 
