@@ -67,6 +67,9 @@ function AccountPage() {
           <Button asChild variant="outline" className="rounded-full">
             <Link to="/account/orders">My orders</Link>
           </Button>
+          <Button asChild variant="outline" className="rounded-full">
+            <Link to="/account/store">SAKADA store</Link>
+          </Button>
           <Button variant="ghost" className="rounded-full" onClick={signOut}>
             Sign out
           </Button>
