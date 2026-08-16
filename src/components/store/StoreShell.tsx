@@ -121,7 +121,10 @@ export function StoreShell({
                 <ShoppingBasket className="size-4" />
                 <span className="hidden sm:inline">Basket</span>
                 {count > 0 && (
-                  <Badge className="absolute -top-2 -right-2 h-5 min-w-5 justify-center rounded-full bg-highlight px-1.5 text-highlight-foreground">
+                  <Badge
+                    key={count}
+                    className="pos-cart-pop absolute -top-2 -right-2 h-5 min-w-5 justify-center rounded-full bg-highlight px-1.5 text-highlight-foreground"
+                  >
                     {count}
                   </Badge>
                 )}
