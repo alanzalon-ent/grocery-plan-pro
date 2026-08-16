@@ -177,7 +177,7 @@ function Shop() {
               size="sm"
               className="rounded-none"
               aria-pressed={view === "grid"}
-              onClick={() => setSearch({ view: "grid" })}
+              onClick={() => setView("grid")}
             >
               <LayoutGrid className="size-4" />
               <span className="ml-1.5 hidden sm:inline">Grid</span>
