@@ -21,8 +21,8 @@ export const Route = createFileRoute("/product/$slug")({
   head: ({ params, loaderData }) => {
     const product = loaderData?.product;
     const name = product?.name ?? "Product";
-    const description =
-      product?.description ?? `Reserve ${name} at De Silva Mini Mart and pick it up in store.`;
+    const description = `Reserve ${name} at De Silva Mini Mart and pick it up in store.`;
+
     const url = `https://grocery-plan-pro.lovable.app/product/${params.slug}`;
     return {
       meta: [
@@ -49,7 +49,6 @@ export const Route = createFileRoute("/product/$slug")({
                 "@type": "Product",
                 name: product.name,
                 description: description.slice(0, 300),
-                sku: product.sku,
                 ...(product.image_url ? { image: product.image_url } : {}),
                 brand: { "@type": "Brand", name: "De Silva Mini Mart" },
                 offers: {
@@ -57,10 +56,8 @@ export const Route = createFileRoute("/product/$slug")({
                   url,
                   priceCurrency: "PHP",
                   price: (product.price_cents / 100).toFixed(2),
-                  availability:
-                    product.stock_qty > 0
-                      ? "https://schema.org/InStock"
-                      : "https://schema.org/OutOfStock",
+                  availability: "https://schema.org/InStock",
+
                   availableDeliveryMethod: "https://schema.org/OnSitePickup",
                 },
               }),
@@ -93,7 +90,7 @@ function ProductPage() {
   const [qty, setQty] = React.useState(1);
 
   const product = data.product!;
-  const out = product.stock_qty <= 0;
+  const out = false;
   const category = store.categories.find((c) => c.id === product.category_id);
 
   return (
@@ -126,21 +123,12 @@ function ProductPage() {
           <div>
             {category && <Badge variant="secondary">{category.name}</Badge>}
             <h1 className="mt-3 text-3xl font-700 text-primary">{product.name}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              SKU {product.sku} · sold per {product.unit}
-            </p>
-            <p className="mt-5 font-display text-3xl font-700">{formatPeso(product.price_cents)}</p>
-            <p className="mt-1 text-sm">
-              {out ? (
-                <span className="text-destructive">Out of stock</span>
-              ) : (
-                <span className="text-leaf-foreground">{product.stock_qty} in stock</span>
-              )}
-            </p>
-
-            {product.description && (
-              <p className="mt-5 text-sm leading-relaxed text-muted-foreground">{product.description}</p>
+            {product.is_sakada_price && (
+              <p className="mt-2 text-sm font-medium text-highlight">SAKADA wholesale price</p>
             )}
+            <p className="mt-5 font-display text-3xl font-700">{formatPeso(product.price_cents)}</p>
+
+
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <div className="flex items-center rounded-full border border-border">
@@ -159,7 +147,7 @@ function ProductPage() {
                   size="icon"
                   className="rounded-full"
                   aria-label="Increase quantity"
-                  onClick={() => setQty((q) => Math.min(product.stock_qty || 1, q + 1))}
+                  onClick={() => setQty((q) => Math.min(999, q + 1))}
                 >
                   <Plus className="size-4" />
                 </Button>
@@ -174,10 +162,9 @@ function ProductPage() {
                       product_id: product.id,
                       slug: product.slug,
                       name: product.name,
-                      unit: product.unit,
                       price_cents: product.price_cents,
                       image_url: product.image_url,
-                      stock_qty: product.stock_qty,
+
                     },
                     qty,
                   );
