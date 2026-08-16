@@ -129,7 +129,7 @@ Note: the Orders sheet includes the secret `access_token` per order — keep the
 4. **Stores** — Add Store form, application status screen, store identity in header and account.
 5. **App shell & catalog UI** — manifest/icons/standalone, bottom tab navigation, compact phone list, tablet grid + side order panel, category chips, search, sticky cart bar.
 6. **Checkout & orders** — store confirmation, pricing mode, order detail, reorder.
-7. **Admin** — distributor dashboard, SAKADA applications, customers & stores, simplified product form, 4-column import/export with match preview, remove inventory page.
+7. **Admin** — distributor dashboard, SAKADA applications, customers & stores, simplified product form, 4-column `.xlsx` import/export with match preview, remove inventory page.
 8. **QA** — OTP signup → add store → admin approve → SAKADA prices → order → status flow → reorder; PIN unlock and forced re-auth; regular vs SAKADA price isolation; guest blocked at checkout; install check on phone and tablet.
 
 ## 14. Technical notes and blockers
