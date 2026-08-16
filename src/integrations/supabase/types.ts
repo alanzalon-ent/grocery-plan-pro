@@ -68,54 +68,6 @@ export type Database = {
         }
         Relationships: []
       }
-      inventory_adjustments: {
-        Row: {
-          change_qty: number
-          created_at: string
-          created_by: string | null
-          id: string
-          note: string | null
-          order_id: string | null
-          product_id: string | null
-          reason: Database["public"]["Enums"]["adjustment_reason"]
-        }
-        Insert: {
-          change_qty: number
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          note?: string | null
-          order_id?: string | null
-          product_id?: string | null
-          reason: Database["public"]["Enums"]["adjustment_reason"]
-        }
-        Update: {
-          change_qty?: number
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          note?: string | null
-          order_id?: string | null
-          product_id?: string | null
-          reason?: Database["public"]["Enums"]["adjustment_reason"]
-        }
-        Relationships: [
-          {
-            foreignKeyName: "inventory_adjustments_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "inventory_adjustments_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       order_counters: {
         Row: {
           last_seq: number
@@ -231,7 +183,10 @@ export type Database = {
           mobile: string
           notes: string | null
           order_number: string
+          pricing_mode: string
           status: Database["public"]["Enums"]["order_status"]
+          store_id: string | null
+          store_name_snapshot: string | null
           subtotal_cents: number
           total_cents: number
         }
@@ -248,7 +203,10 @@ export type Database = {
           mobile: string
           notes?: string | null
           order_number: string
+          pricing_mode?: string
           status?: Database["public"]["Enums"]["order_status"]
+          store_id?: string | null
+          store_name_snapshot?: string | null
           subtotal_cents?: number
           total_cents?: number
         }
@@ -265,62 +223,58 @@ export type Database = {
           mobile?: string
           notes?: string | null
           order_number?: string
+          pricing_mode?: string
           status?: Database["public"]["Enums"]["order_status"]
+          store_id?: string | null
+          store_name_snapshot?: string | null
           subtotal_cents?: number
           total_cents?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "orders_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       products: {
         Row: {
-          barcode: string | null
           category_id: string | null
-          cost_price_cents: number
           created_at: string
-          description: string | null
           id: string
           image_url: string | null
           is_active: boolean
           name: string
           price_cents: number
-          sku: string
+          sakada_price_cents: number | null
           slug: string
-          stock_qty: number
-          unit: string
           updated_at: string
         }
         Insert: {
-          barcode?: string | null
           category_id?: string | null
-          cost_price_cents?: number
           created_at?: string
-          description?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
           name: string
           price_cents?: number
-          sku: string
+          sakada_price_cents?: number | null
           slug: string
-          stock_qty?: number
-          unit?: string
           updated_at?: string
         }
         Update: {
-          barcode?: string | null
           category_id?: string | null
-          cost_price_cents?: number
           created_at?: string
-          description?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
           name?: string
           price_cents?: number
-          sku?: string
+          sakada_price_cents?: number | null
           slug?: string
-          stock_qty?: number
-          unit?: string
           updated_at?: string
         }
         Relationships: [
@@ -367,7 +321,6 @@ export type Database = {
           email: string | null
           id: boolean
           logo_url: string | null
-          low_stock_threshold: number
           phone: string | null
           pickup_instructions: string | null
           store_name: string
@@ -379,7 +332,6 @@ export type Database = {
           email?: string | null
           id?: boolean
           logo_url?: string | null
-          low_stock_threshold?: number
           phone?: string | null
           pickup_instructions?: string | null
           store_name?: string
@@ -391,9 +343,59 @@ export type Database = {
           email?: string | null
           id?: boolean
           logo_url?: string | null
-          low_stock_threshold?: number
           phone?: string | null
           pickup_instructions?: string | null
+          store_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      stores: {
+        Row: {
+          applied_at: string
+          business_type: string | null
+          contact_number: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          owner_id: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sakada_status: Database["public"]["Enums"]["sakada_status"]
+          store_address: string | null
+          store_name: string
+          updated_at: string
+        }
+        Insert: {
+          applied_at?: string
+          business_type?: string | null
+          contact_number?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          owner_id: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sakada_status?: Database["public"]["Enums"]["sakada_status"]
+          store_address?: string | null
+          store_name: string
+          updated_at?: string
+        }
+        Update: {
+          applied_at?: string
+          business_type?: string | null
+          contact_number?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          owner_id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sakada_status?: Database["public"]["Enums"]["sakada_status"]
+          store_address?: string | null
           store_name?: string
           updated_at?: string
         }
@@ -426,10 +428,6 @@ export type Database = {
     }
     Functions: {
       admin_add_allowlisted_email: { Args: { p_email: string }; Returns: Json }
-      admin_adjust_stock: {
-        Args: { p_change: number; p_note: string; p_product_id: string }
-        Returns: Json
-      }
       admin_cancel_order: {
         Args: { p_note: string; p_order_id: string }
         Returns: Json
@@ -443,12 +441,33 @@ export type Database = {
         Returns: Json
       }
       admin_list_allowlist: { Args: never; Returns: Json }
+      admin_list_products: { Args: never; Returns: Json }
+      admin_list_stores: { Args: never; Returns: Json }
       admin_remove_allowlisted_email: { Args: { p_id: string }; Returns: Json }
+      admin_review_store: {
+        Args: {
+          p_note: string
+          p_status: Database["public"]["Enums"]["sakada_status"]
+          p_store_id: string
+        }
+        Returns: Json
+      }
       admin_set_allowlist_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: Json
       }
+      apply_for_store: {
+        Args: {
+          p_business_type: string
+          p_contact_number: string
+          p_notes: string
+          p_store_address: string
+          p_store_name: string
+        }
+        Returns: Json
+      }
       claim_admin_access: { Args: never; Returns: boolean }
+      get_catalog: { Args: { p_slug?: string }; Returns: Json }
       get_order_by_token: {
         Args: { p_order_number: string; p_token: string }
         Returns: Json
@@ -461,12 +480,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_sakada: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       lookup_order: {
         Args: { p_mobile: string; p_order_number: string }
         Returns: Json
       }
       my_orders: { Args: never; Returns: Json }
+      my_store: { Args: never; Returns: Json }
       next_order_number: { Args: never; Returns: string }
       order_public_json: { Args: { p_order_id: string }; Returns: Json }
       place_order: {
@@ -483,7 +504,6 @@ export type Database = {
       sync_admin_roles: { Args: never; Returns: undefined }
     }
     Enums: {
-      adjustment_reason: "order" | "cancel" | "manual" | "import"
       app_role: "admin"
       order_status:
         | "pending"
@@ -492,6 +512,7 @@ export type Database = {
         | "ready"
         | "completed"
         | "cancelled"
+      sakada_status: "pending" | "approved" | "rejected" | "suspended"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -619,7 +640,6 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      adjustment_reason: ["order", "cancel", "manual", "import"],
       app_role: ["admin"],
       order_status: [
         "pending",
@@ -629,6 +649,7 @@ export const Constants = {
         "completed",
         "cancelled",
       ],
+      sakada_status: ["pending", "approved", "rejected", "suspended"],
     },
   },
 } as const
