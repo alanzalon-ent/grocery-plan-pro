@@ -1,56 +1,125 @@
 import * as React from "react";
-import { Link } from "@tanstack/react-router";
-import { Menu, Search, ShoppingBasket, User, X } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  ClipboardList,
+  Home,
+  LogOut,
+  Menu,
+  Search,
+  Shield,
+  ShoppingBasket,
+  Store,
+  Tags,
+  User,
+  X,
+} from "lucide-react";
 import { LOGO_URL } from "@/lib/brand";
 import { useCart } from "@/lib/cart";
 import { useSession } from "@/lib/use-session";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAdminSession } from "@/lib/admin.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+const SHOP_SEARCH = { q: "", category: "", sort: "name" } as const;
 
 const NAV = [
-  { to: "/", label: "Home" },
-  { to: "/shop", label: "Shop" },
-  { to: "/orders", label: "Track Order" },
-  { to: "/about", label: "Visit Us" },
+  { to: "/", label: "Home", icon: Home },
+  { to: "/shop", label: "Shop", icon: Tags },
+  { to: "/orders", label: "Track Order", icon: ClipboardList },
+  { to: "/about", label: "Visit Us", icon: Store },
 ] as const;
 
-function AccountButton() {
+function useIsAdmin() {
   const { user, loading } = useSession();
-  const { data: admin } = useQuery({
+  const { data } = useQuery({
     queryKey: ["admin-session", user?.id ?? "none"],
     queryFn: () => getAdminSession(),
     enabled: Boolean(user),
     retry: false,
   });
+  return { user, loading, isAdmin: Boolean(user && data?.isAdmin) };
+}
+
+function AccountButton() {
+  const { user, loading, isAdmin } = useIsAdmin();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
   if (loading) return null;
-  if (user && admin?.isAdmin) {
+
+  if (!user) {
     return (
-      <Button asChild variant="outline" className="gap-2 rounded-full" title="Store admin">
-        <Link to="/admin">
+      <Button asChild variant="outline" className="gap-2 rounded-full">
+        <Link to="/account/auth" search={{ redirect: "", mode: "signin" }}>
           <User className="size-4" />
-          <span className="hidden sm:inline">Admin</span>
+          <span className="hidden sm:inline">Sign in</span>
         </Link>
       </Button>
     );
   }
-  return user ? (
-    <Button asChild variant="outline" className="gap-2 rounded-full" title="My account">
-      <Link to="/account">
-        <User className="size-4" />
-        <span className="hidden sm:inline">Account</span>
-      </Link>
-    </Button>
-  ) : (
-    <Button asChild variant="outline" className="gap-2 rounded-full">
-      <Link to="/account/auth" search={{ redirect: "", mode: "signin" }}>
-        <User className="size-4" />
-        <span className="hidden sm:inline">Sign in</span>
-      </Link>
-    </Button>
+
+  const signOut = async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/", replace: true });
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="gap-2 rounded-full" title="My account">
+          <User className="size-4" />
+          <span className="hidden sm:inline">{isAdmin ? "Admin" : "Account"}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/account/orders">
+            <ClipboardList className="size-4" /> My orders
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/account/store">
+            <Store className="size-4" /> My store / SAKADA
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/account">
+            <User className="size-4" /> Profile
+          </Link>
+        </DropdownMenuItem>
+        {isAdmin && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/admin">
+                <Shield className="size-4" /> Store admin
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void signOut()}>
+          <LogOut className="size-4" /> Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
+
 
 export function StoreLogo({ className = "h-11 w-11" }: { className?: string }) {
   return (
