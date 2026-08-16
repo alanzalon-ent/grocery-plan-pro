@@ -70,8 +70,7 @@ function Shop() {
   const navigate = useNavigate({ from: "/shop" });
   const [term, setTerm] = React.useState(search.q);
   const [visible, setVisible] = React.useState(BATCH);
-
-  const view: "list" | "grid" = search.view === "list" ? "list" : "grid";
+  const [view, setView] = React.useState<"list" | "grid">("grid");
 
   React.useEffect(() => setTerm(search.q), [search.q]);
   // Reset window whenever filters/sort change so we never over-render.
