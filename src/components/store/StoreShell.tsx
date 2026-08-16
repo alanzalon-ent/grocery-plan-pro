@@ -209,19 +209,91 @@ export function StoreShell({
         </div>
 
         {open && (
-          <nav className="border-t border-border bg-card px-4 py-2 md:hidden">
+          <nav className="border-t border-border bg-card px-4 py-3 md:hidden">
+            <p className="px-3 pt-1 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              Store
+            </p>
             {NAV.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 onClick={() => setOpen(false)}
-                className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
+                activeOptions={{ exact: item.to === "/" }}
+                activeProps={{ className: "bg-accent text-accent-foreground" }}
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
               >
+                <item.icon className="size-4" />
                 {item.label}
               </Link>
             ))}
+            <Link
+              to="/cart"
+              onClick={() => setOpen(false)}
+              activeProps={{ className: "bg-accent text-accent-foreground" }}
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
+            >
+              <ShoppingBasket className="size-4" />
+              Cart{count > 0 ? ` (${count})` : ""}
+            </Link>
+
+            <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              My account
+            </p>
+            {user ? (
+              <>
+                <Link
+                  to="/account/orders"
+                  onClick={() => setOpen(false)}
+                  activeProps={{ className: "bg-accent text-accent-foreground" }}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
+                >
+                  <ClipboardList className="size-4" /> My orders
+                </Link>
+                <Link
+                  to="/account/store"
+                  onClick={() => setOpen(false)}
+                  activeProps={{ className: "bg-accent text-accent-foreground" }}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
+                >
+                  <Store className="size-4" /> My store / SAKADA
+                </Link>
+                <Link
+                  to="/account"
+                  onClick={() => setOpen(false)}
+                  activeOptions={{ exact: true }}
+                  activeProps={{ className: "bg-accent text-accent-foreground" }}
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
+                >
+                  <User className="size-4" /> Profile
+                </Link>
+                {isAdmin && (
+                  <>
+                    <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      Admin
+                    </p>
+                    <Link
+                      to="/admin"
+                      onClick={() => setOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
+                    >
+                      <Shield className="size-4" /> Store admin
+                    </Link>
+                  </>
+                )}
+              </>
+            ) : (
+              <Link
+                to="/account/auth"
+                search={{ redirect: "", mode: "signin" }}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
+              >
+                <User className="size-4" /> Sign in / Sign up
+              </Link>
+            )}
           </nav>
         )}
+
       </header>
 
       <main className="flex-1">{children}</main>
