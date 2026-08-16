@@ -96,7 +96,7 @@ function Shop() {
   const hasMore = visible < products.length;
 
   const setSearch = (next: Partial<ShopSearch>) =>
-    navigate({ search: (prev) => ({ ...prev, ...next }), replace: true });
+    navigate({ to: "/shop", search: (prev) => ({ ...prev, ...next }), replace: true });
 
   return (
     <StoreShell
