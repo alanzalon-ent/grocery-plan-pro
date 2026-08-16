@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { LayoutGrid, List, Search } from "lucide-react";
 import { storefrontQuery } from "@/lib/storefront-query";
 import { StoreShell } from "@/components/store/StoreShell";
 import { ProductCard } from "@/components/store/ProductCard";
@@ -15,13 +15,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type ShopSearch = { q: string; category: string; sort?: string };
+type ShopSearch = { q: string; category: string; sort?: string; view?: string };
+
+const BATCH = 500;
 
 export const Route = createFileRoute("/shop")({
   validateSearch: (search: Record<string, unknown>): ShopSearch => ({
     q: typeof search["q"] === "string" ? search["q"] : "",
     category: typeof search["category"] === "string" ? search["category"] : "",
     sort: typeof search["sort"] === "string" ? search["sort"] : "name",
+    view: typeof search["view"] === "string" ? search["view"] : "grid",
   }),
   head: () => ({
     meta: [
@@ -67,8 +70,13 @@ function Shop() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/shop" });
   const [term, setTerm] = React.useState(search.q);
+  const [visible, setVisible] = React.useState(BATCH);
+
+  const view: "list" | "grid" = search.view === "list" ? "list" : "grid";
 
   React.useEffect(() => setTerm(search.q), [search.q]);
+  // Reset window whenever filters/sort change so we never over-render.
+  React.useEffect(() => setVisible(BATCH), [search.q, search.category, search.sort]);
 
   const products = React.useMemo(() => {
     const q = search.q.trim().toLowerCase();
@@ -83,6 +91,9 @@ function Shop() {
     else list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     return list;
   }, [data, search]);
+
+  const shown = products.slice(0, visible);
+  const hasMore = visible < products.length;
 
   const setSearch = (next: Partial<ShopSearch>) =>
     navigate({ search: (prev) => ({ ...prev, ...next }), replace: true });
@@ -146,7 +157,37 @@ function Shop() {
           <Button type="submit">Search</Button>
         </form>
 
-        {products.length === 0 ? (
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">
+            Showing {shown.length} of {products.length}
+          </span>
+          <div className="inline-flex overflow-hidden rounded-lg border border-border">
+            <Button
+              type="button"
+              variant={view === "list" ? "default" : "ghost"}
+              size="sm"
+              className="rounded-none"
+              aria-pressed={view === "list"}
+              onClick={() => setSearch({ view: "list" })}
+            >
+              <List className="size-4" />
+              <span className="ml-1.5 hidden sm:inline">List</span>
+            </Button>
+            <Button
+              type="button"
+              variant={view === "grid" ? "default" : "ghost"}
+              size="sm"
+              className="rounded-none"
+              aria-pressed={view === "grid"}
+              onClick={() => setSearch({ view: "grid" })}
+            >
+              <LayoutGrid className="size-4" />
+              <span className="ml-1.5 hidden sm:inline">Grid</span>
+            </Button>
+          </div>
+        </div>
+
+        {shown.length === 0 ? (
           <div className="mt-14 rounded-2xl border border-dashed border-border p-12 text-center">
             <p className="font-medium">No products match your search.</p>
             <Button
@@ -159,11 +200,27 @@ function Shop() {
               Clear filters
             </Button>
           </div>
-        ) : (
-          <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+        ) : view === "list" ? (
+          <div className="mt-5 overflow-hidden rounded-xl border border-border bg-card">
+            {shown.map((product) => (
+              <div key={product.id} className="border-b border-border last:border-b-0">
+                <ProductCard product={product} variant="list" />
+              </div>
             ))}
+          </div>
+        ) : (
+          <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 sm:gap-4">
+            {shown.map((product) => (
+              <ProductCard key={product.id} product={product} variant="grid" />
+            ))}
+          </div>
+        )}
+
+        {hasMore && (
+          <div className="mt-8 flex justify-center">
+            <Button variant="outline" onClick={() => setVisible((v) => v + BATCH)}>
+              Load more ({products.length - visible} remaining)
+            </Button>
           </div>
         )}
       </div>
