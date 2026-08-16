@@ -66,4 +66,16 @@ Only what the dropped columns break:
 
 ## 7. Verification and report
 
-After migration: row-count checks for orders / order items / products, admin allowlist and `is_admin` still working, database linter for RLS gaps, a SAKADA-isolation check that a non-approved caller cannot obtain wholesale prices, and a typecheck/build. Then a full report of every added and removed table, column and function — and a stop for approval before Phase 3.
+Data integrity: row counts for the 6 orders, 13 order items and 34 products; admin allowlist and `is_admin` still working; database linter; typecheck/build.
+
+Explicit security tests, each run as the real role (anon key, a regular signed-in customer, an approved-store customer, an admin) against the live Data API — not just by reading policy text:
+
+1. Anonymous product query — must return catalog fields with no `sakada_price_cents`; explicit select of that column must error.
+2. Regular authenticated customer product query — same result, regular prices only.
+3. Customer inserts a store with `sakada_status: 'approved'` — must be rejected, and any row that lands must be `pending`.
+4. Customer updates own store `pending` → `approved` — must fail.
+5. Customer updates `reviewed_at` / `reviewed_by` / `review_note` / `applied_at` — must fail; editable fields must still succeed.
+6. Approved-store customer calls the catalog function — must receive SAKADA effective prices; the same account before approval must not.
+
+Then a full report of every added and removed table, column and function plus the test results, and a stop for approval before Phase 3.
+
