@@ -74,16 +74,18 @@ export const getStorefront = createServerFn({ method: "GET" }).handler(async () 
   const { getPublicClient } = await import("./supabase-public.server");
   const supabase = getPublicClient();
 
-  const [settingsRes, categoriesRes, productsRes] = await Promise.all([
+  const [settingsRes, categoriesRes, catalogRes] = await Promise.all([
     supabase.rpc("get_public_store_settings"),
     supabase.from("categories").select("id, name, slug, sort_order").order("sort_order"),
-    supabase.from("products").select(PRODUCT_COLUMNS).order("name").limit(200),
+    supabase.rpc("get_catalog", { p_slug: undefined as unknown as string }),
   ]);
+
+  const rows = (catalogRes.data ?? []) as unknown as CatalogRow[];
 
   return {
     settings: (settingsRes.data ?? null) as PublicSettings | null,
     categories: (categoriesRes.data ?? []) as PublicCategory[],
-    products: (productsRes.data ?? []) as PublicProduct[],
+    products: rows.map(toProduct),
   };
 });
 
@@ -93,26 +95,21 @@ export const getProductBySlug = createServerFn({ method: "GET" })
     const { getPublicClient } = await import("./supabase-public.server");
     const supabase = getPublicClient();
 
-    const { data: product } = await supabase
-      .from("products")
-      .select(PRODUCT_COLUMNS)
-      .eq("slug", data.slug)
-      .maybeSingle();
+    const { data: all } = await supabase.rpc("get_catalog", {
+      p_slug: undefined as unknown as string,
+    });
+    const products = ((all ?? []) as unknown as CatalogRow[]).map(toProduct);
+    const product = products.find((p) => p.slug === data.slug) ?? null;
 
     if (!product) return { product: null, related: [] as PublicProduct[] };
 
-    const { data: related } = await supabase
-      .from("products")
-      .select(PRODUCT_COLUMNS)
-      .eq("category_id", (product as PublicProduct).category_id)
-      .neq("id", (product as PublicProduct).id)
-      .limit(4);
+    const related = products
+      .filter((p) => p.category_id === product.category_id && p.id !== product.id)
+      .slice(0, 4);
 
-    return {
-      product: product as PublicProduct,
-      related: (related ?? []) as PublicProduct[],
-    };
+    return { product, related };
   });
+
 
 const placeOrderSchema = z.object({
   customer_name: z.string().trim().min(2).max(80),
