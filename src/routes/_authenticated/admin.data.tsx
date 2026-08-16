@@ -136,7 +136,7 @@ function AdminData() {
     }
     const header = table[0]!.map((h) => h.trim().toLowerCase());
     const index = (key: string) => header.indexOf(key);
-    const required = ["sku", "name", "price", "stock"];
+    const required = ["name", "price"];
     const missing = required.filter((key) => index(key) === -1);
     if (missing.length) {
       toast.error(`Missing column(s): ${missing.join(", ")}`);
@@ -144,19 +144,21 @@ function AdminData() {
     }
     const get = (row: string[], key: string) => (index(key) === -1 ? "" : (row[index(key)] ?? "").trim());
 
-    const rows = table.slice(1).map((row, i) => ({
-      row: i + 2,
-      sku: get(row, "sku"),
-      barcode: get(row, "barcode"),
-      name: get(row, "name"),
-      description: get(row, "description"),
-      category: get(row, "category"),
-      price: Number(get(row, "price") || 0),
-      cost_price: Number(get(row, "cost_price") || 0),
-      stock: Math.round(Number(get(row, "stock") || 0)),
-      unit: get(row, "unit") || "pc",
-      active: !["false", "0", "no"].includes(get(row, "active").toLowerCase()),
-    }));
+    const rows = table.slice(1).map((row, i) => {
+      const id = get(row, "id");
+      const sakada = get(row, "sakada_price");
+      return {
+        row: i + 2,
+        ...(id ? { id } : {}),
+        name: get(row, "name"),
+        category: get(row, "category"),
+        price: Number(get(row, "price") || 0),
+        sakada_price: sakada === "" ? null : Number(sakada),
+        image_url: get(row, "image_url"),
+        active: !["false", "0", "no"].includes(get(row, "active").toLowerCase()),
+      };
+    });
+
 
     runImport.mutate(rows);
   };
@@ -178,6 +180,9 @@ function AdminData() {
           <Button variant="outline" onClick={exportOrders}>
             Download orders CSV
           </Button>
+          <Button variant="outline" onClick={exportBackup}>
+            Internal backup (with Product ID)
+          </Button>
           <Button
             variant="ghost"
             onClick={() => download("desilva-product-template.csv", toCsv(PRODUCT_HEADERS, []))}
@@ -190,9 +195,10 @@ function AdminData() {
       <section className="mt-5 rounded-2xl border border-border bg-card p-5">
         <h2 className="text-lg">Import products</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Rows are matched on SKU: existing products are updated, new SKUs are created. Required
-          columns: sku, name, price, stock.
+          Rows are matched on Product ID when present, otherwise on product name. Required columns:
+          name, price. Optional: category, sakada_price, image_url, active.
         </p>
+
         <div className="mt-4">
           <Label htmlFor="csv-file" className="sr-only">
             CSV file
