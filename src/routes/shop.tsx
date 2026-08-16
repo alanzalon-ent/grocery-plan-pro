@@ -166,7 +166,7 @@ function Shop() {
               size="sm"
               className="rounded-none"
               aria-pressed={view === "list"}
-              onClick={() => setSearch({ view: "list" })}
+              onClick={() => setView("list")}
             >
               <List className="size-4" />
               <span className="ml-1.5 hidden sm:inline">List</span>
