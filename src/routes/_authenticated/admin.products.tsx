@@ -33,31 +33,22 @@ export const Route = createFileRoute("/_authenticated/admin/products")({
 type ProductForm = {
   id?: string;
   name: string;
-  sku: string;
-  barcode: string;
   category_id: string;
-  description: string;
   price: string;
-  cost_price: string;
-  stock: string;
-  unit: string;
+  sakada_price: string;
   image_url: string;
   is_active: boolean;
 };
 
 const EMPTY: ProductForm = {
   name: "",
-  sku: "",
-  barcode: "",
   category_id: "",
-  description: "",
   price: "0",
-  cost_price: "0",
-  stock: "0",
-  unit: "pc",
+  sakada_price: "",
   image_url: "",
   is_active: true,
 };
+
 
 function AdminProducts() {
   const queryClient = useQueryClient();
@@ -76,17 +67,14 @@ function AdminProducts() {
         data: {
           ...(input.id ? { id: input.id } : {}),
           name: input.name.trim(),
-          sku: input.sku.trim(),
-          barcode: input.barcode.trim(),
           category_id: input.category_id || null,
-          description: input.description.trim(),
           price_cents: Math.round(Number(input.price) * 100),
-          cost_price_cents: Math.round(Number(input.cost_price) * 100),
-          stock_qty: Math.round(Number(input.stock)),
-          unit: input.unit,
+          sakada_price_cents:
+            input.sakada_price.trim() === "" ? null : Math.round(Number(input.sakada_price) * 100),
           image_url: input.image_url.trim(),
           is_active: input.is_active,
         },
+
       }),
     onSuccess: (result) => {
       if (!result.ok) {
@@ -103,11 +91,11 @@ function AdminProducts() {
   const products = (data?.products ?? []).filter((p: any) => {
     const q = term.trim().toLowerCase();
     if (!q) return true;
-    return `${p.name} ${p.sku} ${p.barcode ?? ""}`.toLowerCase().includes(q);
+    return p.name.toLowerCase().includes(q);
   });
 
   const categories = data?.categories ?? [];
-  const threshold = data?.lowStockThreshold ?? 5;
+
 
   return (
     <div>
@@ -126,7 +114,7 @@ function AdminProducts() {
           <Input
             value={term}
             onChange={(e) => setTerm(e.target.value)}
-            placeholder="Search products by name, SKU or barcode"
+            placeholder="Search products by name"
             className="max-w-sm"
           />
           {isLoading ? (
@@ -137,10 +125,8 @@ function AdminProducts() {
                 <thead className="bg-muted/60 text-left">
                   <tr>
                     <th className="px-4 py-3 font-medium">Product</th>
-                    <th className="px-4 py-3 font-medium">SKU</th>
                     <th className="px-4 py-3 font-medium">Price</th>
-                    <th className="px-4 py-3 font-medium">Cost</th>
-                    <th className="px-4 py-3 font-medium">Stock</th>
+                    <th className="px-4 py-3 font-medium">SAKADA price</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3" />
                   </tr>
@@ -149,16 +135,11 @@ function AdminProducts() {
                   {products.map((product: any) => (
                     <tr key={product.id}>
                       <td className="px-4 py-3 font-medium">{product.name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{product.sku}</td>
                       <td className="px-4 py-3">{formatPeso(product.price_cents)}</td>
                       <td className="px-4 py-3 text-muted-foreground">
-                        {formatPeso(product.cost_price_cents)}
-                      </td>
-                      <td className="px-4 py-3">
-                        {product.stock_qty}
-                        {product.stock_qty <= threshold && (
-                          <Badge className="ml-2 bg-highlight/20 text-highlight">Low</Badge>
-                        )}
+                        {product.sakada_price_cents == null
+                          ? "—"
+                          : formatPeso(product.sakada_price_cents)}
                       </td>
                       <td className="px-4 py-3">
                         {product.is_active ? (
@@ -175,14 +156,12 @@ function AdminProducts() {
                             setForm({
                               id: product.id,
                               name: product.name,
-                              sku: product.sku,
-                              barcode: product.barcode ?? "",
                               category_id: product.category_id ?? "",
-                              description: product.description ?? "",
                               price: (product.price_cents / 100).toFixed(2),
-                              cost_price: (product.cost_price_cents / 100).toFixed(2),
-                              stock: String(product.stock_qty),
-                              unit: product.unit,
+                              sakada_price:
+                                product.sakada_price_cents == null
+                                  ? ""
+                                  : (product.sakada_price_cents / 100).toFixed(2),
                               image_url: product.image_url ?? "",
                               is_active: product.is_active,
                             })
@@ -198,6 +177,7 @@ function AdminProducts() {
             </div>
           )}
         </TabsContent>
+
 
         <TabsContent value="categories" className="mt-4">
           <CategoryManager categories={categories} onChanged={refresh} />
