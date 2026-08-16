@@ -36,12 +36,17 @@ Backend/database only. No OTP auth, no storefront redesign, no compact product U
 - Prices always recomputed server-side from `products`: SAKADA mode uses `coalesce(sakada_price_cents, price_cents)`, regular mode uses `price_cents`. Client-sent prices are ignored entirely.
 - Idempotency key, order numbering, status history unchanged.
 
-## 4. Security / RLS
+## 4. Security / RLS (with your 3 corrections)
 
-- `stores`: owner may read and insert their own row; owner may update only while `pending` and may never change `sakada_status`, `reviewed_*`. Admins read and update all. No client deletes.
-- `products`: the existing public SELECT policy stays, but the anon/authenticated grant is narrowed to the non-SAKADA columns so `sakada_price_cents` is unreachable through the Data API; SAKADA pricing is only ever returned by `get_catalog()` after the approved-store check. Admin policies unchanged.
-- Admin review functions are `security definer` with an explicit admin check and no self-approval path.
+**Stores always start pending.** No client INSERT path can set a status at all: the owner INSERT policy requires `sakada_status = 'pending'` in its WITH CHECK, and a BEFORE INSERT trigger force-sets `sakada_status = 'pending'`, `applied_at = now()`, `reviewed_at/reviewed_by/review_note = null` regardless of what the payload contains. A direct Data API insert with `sakada_status: 'approved'` is therefore rejected, and even a coerced value is overwritten.
+
+**Owner-editable vs admin-only fields.** Column-level `GRANT UPDATE (store_name, store_address, contact_number, business_type, notes)` to `authenticated` — the owner has no UPDATE privilege on `sakada_status`, `applied_at`, `reviewed_at`, `reviewed_by`, `review_note` at all, so a direct PATCH on those columns is a permission error, not just a policy failure. A BEFORE UPDATE trigger additionally restores the admin-controlled fields to their previous values on any non-admin update, and the owner UPDATE policy scopes rows to `owner_id = auth.uid()`. Status changes are possible only through `admin_review_store`, which is `security definer` and checks `has_role(auth.uid(),'admin')`.
+
+**SAKADA price isolation.** `sakada_price_cents` is not granted to `anon` or `authenticated` — the table grant lists explicit non-SAKADA columns, so selecting it through the Data API errors and `select *` cannot leak it. Admin/service roles keep full access. The only path to the wholesale number is `get_catalog()` (security definer), which returns a single computed `effective_price_cents` and substitutes the SAKADA price only when the caller owns an `approved` store; it never returns the raw column.
+
+- Admins read and update all store rows; no client deletes.
 - Existing allowlist/`has_role`/`is_admin` model untouched.
+
 
 ## 5. Data safety
 
