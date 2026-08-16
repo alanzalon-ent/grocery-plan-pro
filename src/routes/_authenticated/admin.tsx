@@ -10,7 +10,7 @@ const NAV = [
   { to: "/admin", label: "Dashboard", exact: true },
   { to: "/admin/orders", label: "Orders", exact: false },
   { to: "/admin/products", label: "Products", exact: false },
-  { to: "/admin/inventory", label: "Inventory", exact: false },
+  
   { to: "/admin/data", label: "Import / Export", exact: false },
   { to: "/admin/settings", label: "Settings", exact: false },
 ] as const;
