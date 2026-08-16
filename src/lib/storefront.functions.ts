@@ -2,21 +2,38 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const PRODUCT_COLUMNS =
-  "id, name, slug, sku, description, price_cents, stock_qty, unit, image_url, category_id";
+type CatalogRow = {
+  id: string;
+  name: string;
+  slug: string;
+  category_id: string | null;
+  image_url: string | null;
+  effective_price_cents: number;
+  is_sakada_price: boolean;
+};
 
 export type PublicProduct = {
   id: string;
   name: string;
   slug: string;
-  sku: string;
-  description: string | null;
   price_cents: number;
-  stock_qty: number;
-  unit: string;
+  is_sakada_price: boolean;
   image_url: string | null;
   category_id: string | null;
 };
+
+function toProduct(row: CatalogRow): PublicProduct {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    price_cents: row.effective_price_cents,
+    is_sakada_price: Boolean(row.is_sakada_price),
+    image_url: row.image_url,
+    category_id: row.category_id,
+  };
+}
+
 
 export type PublicCategory = {
   id: string;
