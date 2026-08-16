@@ -123,8 +123,7 @@ Note: the Orders sheet includes the secret `access_token` per order — keep the
 
 ## 13. Phases
 
-
-1. **Backup & audit** — count records, export products/orders/items to CSV, confirm with you before any drop.
+1. **Backup & audit** — DONE (see 11a).
 2. **Migration** — add `stores` + `sakada_status`, `products.sakada_price_cents`, order columns; drop inventory table/columns/functions; rewrite `place_order`; RLS and admin review functions.
 3. **Auth** — phone OTP sign-in/up, mobile-first profile, PIN quick login, calendar 2-month re-auth (client + server).
 4. **Stores** — Add Store form, application status screen, store identity in header and account.
