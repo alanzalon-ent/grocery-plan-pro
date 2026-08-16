@@ -10,11 +10,12 @@ const NAV = [
   { to: "/admin", label: "Dashboard", exact: true },
   { to: "/admin/orders", label: "Orders", exact: false },
   { to: "/admin/products", label: "Products", exact: false },
+  { to: "/admin/stores", label: "SAKADA Stores", exact: false },
+
+  
   { to: "/admin/data", label: "Import / Export", exact: false },
-  { to: "/admin/stores", label: "Store Applications", exact: false },
   { to: "/admin/settings", label: "Settings", exact: false },
 ] as const;
-
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({

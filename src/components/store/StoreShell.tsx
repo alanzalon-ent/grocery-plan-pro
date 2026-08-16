@@ -1,125 +1,56 @@
 import * as React from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import {
-  ClipboardList,
-  Home,
-  LogOut,
-  Menu,
-  Search,
-  Shield,
-  ShoppingBasket,
-  Store,
-  Tags,
-  User,
-  X,
-} from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Menu, Search, ShoppingBasket, User, X } from "lucide-react";
 import { LOGO_URL } from "@/lib/brand";
 import { useCart } from "@/lib/cart";
 import { useSession } from "@/lib/use-session";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { getAdminSession } from "@/lib/admin.functions";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
-const SHOP_SEARCH = { q: "", category: "", sort: "name" } as const;
 
 const NAV = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/shop", label: "Shop", icon: Tags },
-  { to: "/orders", label: "Track Order", icon: ClipboardList },
-  { to: "/about", label: "Visit Us", icon: Store },
+  { to: "/", label: "Home" },
+  { to: "/shop", label: "Shop" },
+  { to: "/orders", label: "Track Order" },
+  { to: "/about", label: "Visit Us" },
 ] as const;
 
-function useIsAdmin() {
+function AccountButton() {
   const { user, loading } = useSession();
-  const { data } = useQuery({
+  const { data: admin } = useQuery({
     queryKey: ["admin-session", user?.id ?? "none"],
     queryFn: () => getAdminSession(),
     enabled: Boolean(user),
     retry: false,
   });
-  return { user, loading, isAdmin: Boolean(user && data?.isAdmin) };
-}
-
-function AccountButton() {
-  const { user, loading, isAdmin } = useIsAdmin();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
   if (loading) return null;
-
-  if (!user) {
+  if (user && admin?.isAdmin) {
     return (
-      <Button asChild variant="outline" className="gap-2 rounded-full">
-        <Link to="/account/auth" search={{ redirect: "", mode: "signin" }}>
+      <Button asChild variant="outline" className="gap-2 rounded-full" title="Store admin">
+        <Link to="/admin">
           <User className="size-4" />
-          <span className="hidden sm:inline">Sign in</span>
+          <span className="hidden sm:inline">Admin</span>
         </Link>
       </Button>
     );
   }
-
-  const signOut = async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/", replace: true });
-  };
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="gap-2 rounded-full" title="My account">
-          <User className="size-4" />
-          <span className="hidden sm:inline">{isAdmin ? "Admin" : "Account"}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/account/orders">
-            <ClipboardList className="size-4" /> My orders
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/account/store">
-            <Store className="size-4" /> My store / SAKADA
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/account">
-            <User className="size-4" /> Profile
-          </Link>
-        </DropdownMenuItem>
-        {isAdmin && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link to="/admin">
-                <Shield className="size-4" /> Store admin
-              </Link>
-            </DropdownMenuItem>
-          </>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut()}>
-          <LogOut className="size-4" /> Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+  return user ? (
+    <Button asChild variant="outline" className="gap-2 rounded-full" title="My account">
+      <Link to="/account">
+        <User className="size-4" />
+        <span className="hidden sm:inline">Account</span>
+      </Link>
+    </Button>
+  ) : (
+    <Button asChild variant="outline" className="gap-2 rounded-full">
+      <Link to="/account/auth" search={{ redirect: "", mode: "signin" }}>
+        <User className="size-4" />
+        <span className="hidden sm:inline">Sign in</span>
+      </Link>
+    </Button>
   );
 }
-
 
 export function StoreLogo({ className = "h-11 w-11" }: { className?: string }) {
   return (
@@ -147,9 +78,7 @@ export function StoreShell({
   pickupInstructions?: string | null | undefined;
 }) {
   const { count } = useCart();
-  const { user, isAdmin } = useIsAdmin();
   const [open, setOpen] = React.useState(false);
-
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -211,91 +140,19 @@ export function StoreShell({
         </div>
 
         {open && (
-          <nav className="border-t border-border bg-card px-4 py-3 md:hidden">
-            <p className="px-3 pt-1 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Store
-            </p>
+          <nav className="border-t border-border bg-card px-4 py-2 md:hidden">
             {NAV.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 onClick={() => setOpen(false)}
-                activeOptions={{ exact: item.to === "/" }}
-                activeProps={{ className: "bg-accent text-accent-foreground" }}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
+                className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
               >
-                <item.icon className="size-4" />
                 {item.label}
               </Link>
             ))}
-            <Link
-              to="/cart"
-              onClick={() => setOpen(false)}
-              activeProps={{ className: "bg-accent text-accent-foreground" }}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
-            >
-              <ShoppingBasket className="size-4" />
-              Cart{count > 0 ? ` (${count})` : ""}
-            </Link>
-
-            <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              My account
-            </p>
-            {user ? (
-              <>
-                <Link
-                  to="/account/orders"
-                  onClick={() => setOpen(false)}
-                  activeProps={{ className: "bg-accent text-accent-foreground" }}
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
-                >
-                  <ClipboardList className="size-4" /> My orders
-                </Link>
-                <Link
-                  to="/account/store"
-                  onClick={() => setOpen(false)}
-                  activeProps={{ className: "bg-accent text-accent-foreground" }}
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
-                >
-                  <Store className="size-4" /> My store / SAKADA
-                </Link>
-                <Link
-                  to="/account"
-                  onClick={() => setOpen(false)}
-                  activeOptions={{ exact: true }}
-                  activeProps={{ className: "bg-accent text-accent-foreground" }}
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
-                >
-                  <User className="size-4" /> Profile
-                </Link>
-                {isAdmin && (
-                  <>
-                    <p className="px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      Admin
-                    </p>
-                    <Link
-                      to="/admin"
-                      onClick={() => setOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
-                    >
-                      <Shield className="size-4" /> Store admin
-                    </Link>
-                  </>
-                )}
-              </>
-            ) : (
-              <Link
-                to="/account/auth"
-                search={{ redirect: "", mode: "signin" }}
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
-              >
-                <User className="size-4" /> Sign in / Sign up
-              </Link>
-            )}
           </nav>
         )}
-
       </header>
 
       <main className="flex-1">{children}</main>
