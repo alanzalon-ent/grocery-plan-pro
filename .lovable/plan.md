@@ -98,43 +98,38 @@ New table `stores`: `id`, `owner_id`, `store_name`, `store_address`, `contact_nu
 - **Admin Access**: existing allowlist management, unchanged.
 - Inventory page removed from the admin nav.
 
-## 11. Import / export
+## 11. Import / export (Excel .xlsx)
 
-Standard product export columns, exactly: `Product Name`, `Price`, `SAKADA Price`, `Product Image`. No `Product ID` — the standard file stays clean for everyday use.
+Product import and export use Excel workbooks (`.xlsx`), not CSV.
 
-A separate **Internal backup export** (clearly labelled, admin-only) adds a leading `Product ID` column for exact round-tripping. Import accepts `Product ID` when present, so a backup file re-imports precisely; the standard file matches by name.
+Standard product workbook columns, exactly: `Product Name`, `Price`, `SAKADA Price`, `Product Image`. No `Product ID` — the standard file stays clean for everyday use.
 
-- Import pipeline: upload → parse → validate (name required; price required and non-negative; SAKADA price optional and non-negative; image optional) → match → preview → confirm.
+A separate **Internal backup workbook** (clearly labelled, admin-only) adds a leading `Product ID` column for exact round-tripping. Import accepts `Product ID` when present, so a backup file re-imports precisely; the standard file matches by name.
+
+- Import pipeline: upload `.xlsx` → read first sheet → validate (name required; price required and non-negative; SAKADA price optional and non-negative; image optional) → match → preview → confirm.
 - Matching order: exact `Product ID` when present → exact normalized name match → fuzzy name candidates. Fuzzy candidates are never auto-applied; the preview lists each as "possible match" with the target product shown, and the admin picks update-this / create-new / skip per row. Rows with no match default to create.
 - Preview summary shows create / update / uncertain / error counts before anything is written.
-- Export: UTF-8 BOM, CRLF, fully quoted, catalog only, Excel-clean.
+- Export: real `.xlsx` with a bold frozen header row, prices as numbers (not text), sized columns. Not built in Phase 1.
 
-## 11a. Phase 1 audit results (read-only, completed)
+## 11a. Phase 1 backup & audit (completed)
 
-Current records: 4 customer profiles (all with mobile and email), 6 orders (4 completed, 2 confirmed; 5 linked to an account), 13 order items (all still linked to a live product), 34 products (all active, all with cost price and stock, none with an image), 7 categories, 13 inventory adjustments, 24 status-history rows, 2 admin allowlist entries, 2 role rows.
+Downloadable workbook: `desilva-mini-mart-backup-2026-08-16.xlsx` — 8 data sheets plus a summary, every existing field preserved including SKU, barcode, stock, cost price and inventory adjustments.
 
-Implications: nothing is orphaned, so dropping inventory and product columns is safe once the CSV backup exists. The one order without `customer_id` predates customer accounts and stays as a snapshot-only historical order. No product images exist yet, so the catalog UI must look right without images.
+Contents: Products 34, Orders 6, Order Items 13, Status History 24, Inventory Adjustments 13, Categories 7, Customer Profiles 4, Admin Access 2.
 
-Writing the CSV backup files needs build mode (plan mode is read-only). On approval, the first action is exporting products, orders, order items, status history, inventory adjustments, categories, profiles and the admin allowlist to downloadable CSVs — then stopping for your review before any migration.
+Audit findings: all 34 products are active, all have cost price and stock, none has an image (so the new catalog UI must look right without images). 5 of 6 orders are linked to a customer account; the one without predates customer accounts and stays a snapshot-only historical order. Orders are 4 completed / 2 confirmed. No order item is orphaned, so dropping inventory and product columns in Phase 2 is safe.
 
-
-## 12. Security
-
-- RLS: customers read/write only their own store row and read only their own orders; `sakada_status` and review fields are admin-write only via security-definer functions.
-- SAKADA price resolved and gated server-side, never merely hidden client-side.
-- All admin mutations behind `has_role(auth.uid(),'admin')`.
-- Session freshness (2-month rule) checked server-side on order placement.
-- No public admin signup, no self-promotion, admin auth separate from customer auth.
+Note: the Orders sheet includes the secret `access_token` per order — keep the file private.
 
 ## 13. Phases
 
-1. **Backup & audit** — count records, export products/orders/items to CSV, confirm with you before any drop.
+1. **Backup & audit** — DONE (see 11a).
 2. **Migration** — add `stores` + `sakada_status`, `products.sakada_price_cents`, order columns; drop inventory table/columns/functions; rewrite `place_order`; RLS and admin review functions.
 3. **Auth** — phone OTP sign-in/up, mobile-first profile, PIN quick login, calendar 2-month re-auth (client + server).
 4. **Stores** — Add Store form, application status screen, store identity in header and account.
 5. **App shell & catalog UI** — manifest/icons/standalone, bottom tab navigation, compact phone list, tablet grid + side order panel, category chips, search, sticky cart bar.
 6. **Checkout & orders** — store confirmation, pricing mode, order detail, reorder.
-7. **Admin** — distributor dashboard, SAKADA applications, customers & stores, simplified product form, 4-column import/export with match preview, remove inventory page.
+7. **Admin** — distributor dashboard, SAKADA applications, customers & stores, simplified product form, 4-column `.xlsx` import/export with match preview, remove inventory page.
 8. **QA** — OTP signup → add store → admin approve → SAKADA prices → order → status flow → reorder; PIN unlock and forced re-auth; regular vs SAKADA price isolation; guest blocked at checkout; install check on phone and tablet.
 
 ## 14. Technical notes and blockers
