@@ -234,21 +234,6 @@ function AdminProducts() {
                   </Select>
                 </div>
                 <div>
-                  <Label>Unit</Label>
-                  <Select value={form.unit} onValueChange={(value) => setForm({ ...form, unit: value })}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {UNITS.map((unit) => (
-                        <SelectItem key={unit} value={unit}>
-                          {unit}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
                   <Label htmlFor="p-price">Selling price (₱)</Label>
                   <Input
                     id="p-price"
@@ -261,26 +246,15 @@ function AdminProducts() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="p-cost">Cost price (₱)</Label>
+                  <Label htmlFor="p-sakada">SAKADA price (₱)</Label>
                   <Input
-                    id="p-cost"
+                    id="p-sakada"
                     type="number"
                     step="0.01"
                     min="0"
-                    value={form.cost_price}
-                    onChange={(e) => setForm({ ...form, cost_price: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="p-stock">Stock on hand</Label>
-                  <Input
-                    id="p-stock"
-                    type="number"
-                    min="0"
-                    value={form.stock}
-                    onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                    required
+                    placeholder="Same as selling price"
+                    value={form.sakada_price}
+                    onChange={(e) => setForm({ ...form, sakada_price: e.target.value })}
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -292,15 +266,7 @@ function AdminProducts() {
                     placeholder="https://…"
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="p-desc">Description</Label>
-                  <Textarea
-                    id="p-desc"
-                    rows={3}
-                    value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  />
-                </div>
+
                 <div className="flex items-center gap-3 sm:col-span-2">
                   <Switch
                     id="p-active"
