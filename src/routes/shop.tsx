@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type ShopSearch = { q: string; category: string; sort?: string; view?: string };
+type ShopSearch = { q: string; category: string; sort?: string };
 
 const BATCH = 500;
 
@@ -24,7 +24,6 @@ export const Route = createFileRoute("/shop")({
     q: typeof search["q"] === "string" ? search["q"] : "",
     category: typeof search["category"] === "string" ? search["category"] : "",
     sort: typeof search["sort"] === "string" ? search["sort"] : "name",
-    view: typeof search["view"] === "string" ? search["view"] : "grid",
   }),
   head: () => ({
     meta: [
