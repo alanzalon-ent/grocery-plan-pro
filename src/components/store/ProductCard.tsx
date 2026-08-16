@@ -1,72 +1,83 @@
+import * as React from "react";
 import { Link } from "@tanstack/react-router";
-import { Plus, Leaf } from "lucide-react";
-import { toast } from "sonner";
+import { Info } from "lucide-react";
 import type { PublicProduct } from "@/lib/storefront.functions";
 import { formatPeso } from "@/lib/format";
 import { useCart } from "@/lib/cart";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
+/**
+ * POS-style product tile: the whole tile is one tap target that adds 1 to the cart.
+ * Colors come from theme tokens only.
+ */
 export function ProductCard({ product }: { product: PublicProduct }) {
   const { add } = useCart();
+  const [pulses, setPulses] = React.useState<number[]>([]);
+  const [pressed, setPressed] = React.useState(false);
+  const seq = React.useRef(0);
+
+  const handleAdd = () => {
+    add(
+      {
+        product_id: product.id,
+        slug: product.slug,
+        name: product.name,
+        price_cents: product.price_cents,
+        image_url: product.image_url,
+      },
+      1,
+    );
+    const id = ++seq.current;
+    setPulses((p) => [...p, id]);
+    window.setTimeout(() => setPulses((p) => p.filter((x) => x !== id)), 600);
+    setPressed(true);
+    window.setTimeout(() => setPressed(false), 180);
+  };
 
   return (
-    <div className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
+    <div className="relative">
+      <button
+        type="button"
+        onClick={handleAdd}
+        aria-label={`Add ${product.name} to basket`}
+        className={`flex h-full w-full flex-col justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-left shadow-sm transition-[transform,box-shadow,background-color] duration-150 select-none hover:bg-accent/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.97] sm:p-4 ${
+          pressed ? "scale-[0.97] bg-accent/60 shadow-md" : ""
+        }`}
+        style={{ minHeight: "5.5rem" }}
+      >
+        <span className="flex items-start gap-2">
+          <span className="line-clamp-3 text-sm leading-snug font-medium sm:text-base">
+            {product.name}
+          </span>
+          {product.is_sakada_price && (
+            <Badge className="ml-auto shrink-0 bg-highlight text-highlight-foreground">SAKADA</Badge>
+          )}
+        </span>
+        <span className="font-display text-lg font-700 text-primary sm:text-xl">
+          {formatPeso(product.price_cents)}
+        </span>
+      </button>
+
       <Link
         to="/product/$slug"
         params={{ slug: product.slug }}
-        className="relative block aspect-square overflow-hidden bg-secondary"
+        aria-label={`View details for ${product.name}`}
+        onClick={(e) => e.stopPropagation()}
+        className="absolute right-1.5 bottom-1.5 rounded-full p-1.5 text-muted-foreground/70 transition-colors hover:bg-accent hover:text-accent-foreground"
       >
-        {product.image_url ? (
-          <img
-            src={product.image_url}
-            alt={product.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-secondary-foreground/40">
-            <Leaf className="size-10" />
-          </div>
-        )}
-        {product.is_sakada_price && (
-          <Badge className="absolute top-2 left-2 bg-highlight text-highlight-foreground">
-            SAKADA
-          </Badge>
-        )}
+        <Info className="size-4" />
       </Link>
 
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <Link to="/product/$slug" params={{ slug: product.slug }} className="line-clamp-2 text-sm font-medium">
-          {product.name}
-        </Link>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <span className="font-display text-base font-700 text-primary">
-            {formatPeso(product.price_cents)}
-          </span>
-          <Button
-            size="icon"
-            className="size-9 rounded-full"
-            aria-label={`Add ${product.name} to basket`}
-            onClick={() => {
-              add(
-                {
-                  product_id: product.id,
-                  slug: product.slug,
-                  name: product.name,
-                  price_cents: product.price_cents,
-                  image_url: product.image_url,
-                },
-                1,
-              );
-              toast.success(`${product.name} added to your basket`);
-            }}
+      <span className="pointer-events-none absolute inset-x-0 top-1 flex justify-center">
+        {pulses.map((id) => (
+          <span
+            key={id}
+            className="pos-plus-one absolute rounded-full bg-primary px-2 py-0.5 text-xs font-700 text-primary-foreground shadow"
           >
-            <Plus className="size-4" />
-          </Button>
-        </div>
-      </div>
+            +1
+          </span>
+        ))}
+      </span>
     </div>
   );
 }
-
