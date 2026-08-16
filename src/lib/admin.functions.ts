@@ -338,7 +338,6 @@ export const saveSettings = createServerFn({ method: "POST" })
       email?: string;
       pickup_instructions?: string;
       currency: string;
-      low_stock_threshold: number;
     }) =>
       z
         .object({
@@ -349,7 +348,6 @@ export const saveSettings = createServerFn({ method: "POST" })
           email: z.string().trim().max(120).optional().or(z.literal("")),
           pickup_instructions: z.string().trim().max(500).optional().or(z.literal("")),
           currency: z.string().trim().min(3).max(5),
-          low_stock_threshold: z.number().int().min(0).max(999),
         })
         .parse(data),
   )
@@ -365,7 +363,6 @@ export const saveSettings = createServerFn({ method: "POST" })
         email: data.email || null,
         pickup_instructions: data.pickup_instructions || null,
         currency: data.currency,
-        low_stock_threshold: data.low_stock_threshold,
         updated_at: new Date().toISOString(),
       })
       .eq("id", true);
@@ -375,15 +372,12 @@ export const saveSettings = createServerFn({ method: "POST" })
 
 const importRowSchema = z.object({
   row: z.number().int(),
-  sku: z.string().trim().min(1),
-  barcode: z.string().trim().optional().default(""),
+  id: z.string().uuid().optional(),
   name: z.string().trim().min(1),
-  description: z.string().trim().optional().default(""),
   category: z.string().trim().optional().default(""),
   price: z.number().min(0),
-  cost_price: z.number().min(0),
-  stock: z.number().int().min(0),
-  unit: z.string().trim().min(1),
+  sakada_price: z.number().min(0).nullable().optional(),
+  image_url: z.string().trim().optional().default(""),
   active: z.boolean(),
 });
 
@@ -400,6 +394,14 @@ export const importProducts = createServerFn({ method: "POST" })
     const catMap = new Map<string, string>(
       (categories ?? []).map((c: any) => [c.name.toLowerCase(), c.id]),
     );
+
+    const { data: allProducts } = await supabase.rpc("admin_list_products");
+    const byId = new Map<string, string>();
+    const byName = new Map<string, string>();
+    for (const p of ((allProducts ?? []) as unknown as AdminProduct[])) {
+      byId.set(p.id, p.id);
+      byName.set(p.name.trim().toLowerCase(), p.id);
+    }
 
     let imported = 0;
     let updated = 0;
@@ -426,43 +428,29 @@ export const importProducts = createServerFn({ method: "POST" })
 
       const payload = {
         name: row.name,
-        sku: row.sku,
-        barcode: row.barcode || null,
         category_id: categoryId,
-        description: row.description || null,
         price_cents: Math.round(row.price * 100),
-        cost_price_cents: Math.round(row.cost_price * 100),
-        stock_qty: row.stock,
-        unit: row.unit,
+        sakada_price_cents:
+          row.sakada_price === null || row.sakada_price === undefined
+            ? null
+            : Math.round(row.sakada_price * 100),
+        image_url: row.image_url || null,
         is_active: row.active,
         updated_at: new Date().toISOString(),
       };
 
-      const { data: existing } = await supabase
-        .from("products")
-        .select("id, stock_qty")
-        .eq("sku", row.sku)
-        .maybeSingle();
+      const existingId =
+        (row.id ? byId.get(row.id) : undefined) ?? byName.get(row.name.trim().toLowerCase());
 
-      if (existing) {
-        const { error } = await supabase.from("products").update(payload).eq("id", existing.id);
+      if (existingId) {
+        const { error } = await supabase.from("products").update(payload).eq("id", existingId);
         if (error) {
           failed.push({ row: row.row, message: error.message });
           continue;
         }
-        const delta = row.stock - existing.stock_qty;
-        if (delta !== 0) {
-          await supabase.from("inventory_adjustments").insert({
-            product_id: existing.id,
-            change_qty: delta,
-            reason: "import",
-            created_by: context.userId,
-            note: "CSV import",
-          });
-        }
         updated += 1;
       } else {
-        const slug = `${slugify(row.name)}-${row.sku.toLowerCase()}`.slice(0, 70);
+        const slug = `${slugify(row.name)}-${Date.now().toString(36)}`.slice(0, 70);
         const { data: created, error } = await supabase
           .from("products")
           .insert({ ...payload, slug })
@@ -472,21 +460,14 @@ export const importProducts = createServerFn({ method: "POST" })
           failed.push({ row: row.row, message: error?.message ?? "Insert failed" });
           continue;
         }
-        if (row.stock > 0) {
-          await supabase.from("inventory_adjustments").insert({
-            product_id: created.id,
-            change_qty: row.stock,
-            reason: "import",
-            created_by: context.userId,
-            note: "CSV import",
-          });
-        }
+        byName.set(row.name.trim().toLowerCase(), created.id);
         imported += 1;
       }
     }
 
     return { imported, updated, failed };
   });
+
 
 export type AllowlistEntry = {
   id: string;
