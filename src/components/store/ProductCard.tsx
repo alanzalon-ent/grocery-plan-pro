@@ -90,7 +90,6 @@ export function ProductCard({ product, variant = "grid" }: { product: PublicProd
             {priceEl}
           </span>
         </button>
-        {infoLink}
         {pulseLayer}
       </div>
     );
