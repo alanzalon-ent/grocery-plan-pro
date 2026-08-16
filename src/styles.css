@@ -165,3 +165,32 @@
     letter-spacing: -0.01em;
   }
 }
+
+/* POS product menu feedback animations */
+@keyframes pos-plus-one {
+  0% { opacity: 0; transform: translateY(6px) scale(0.85); }
+  25% { opacity: 1; transform: translateY(-2px) scale(1); }
+  100% { opacity: 0; transform: translateY(-26px) scale(0.9); }
+}
+
+@keyframes pos-cart-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28); }
+  70% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+
+.pos-plus-one {
+  animation: pos-plus-one 550ms ease-out forwards;
+}
+
+.pos-cart-pop {
+  animation: pos-cart-pop 320ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pos-plus-one,
+  .pos-cart-pop {
+    animation: none;
+  }
+}
