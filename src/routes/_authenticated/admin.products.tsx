@@ -189,8 +189,9 @@ function AdminProducts() {
           <DialogHeader>
             <DialogTitle>{form?.id ? "Edit product" : "Add product"}</DialogTitle>
             <DialogDescription>
-              Cost price is internal and never shown to customers.
+              The SAKADA price is internal and only shown to approved store accounts.
             </DialogDescription>
+
           </DialogHeader>
           {form && (
             <form
@@ -210,24 +211,8 @@ function AdminProducts() {
                     required
                   />
                 </div>
-                <div>
-                  <Label htmlFor="p-sku">SKU</Label>
-                  <Input
-                    id="p-sku"
-                    value={form.sku}
-                    onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="p-barcode">Barcode</Label>
-                  <Input
-                    id="p-barcode"
-                    value={form.barcode}
-                    onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-                  />
-                </div>
-                <div>
+                <div className="sm:col-span-2">
+
                   <Label>Category</Label>
                   <Select
                     value={form.category_id || "none"}
