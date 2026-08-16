@@ -1,117 +1,133 @@
-# De Silva Mini Mart — SAKADA Wholesale System (V2)
+# De Silva Mini Mart — SAKADA Ordering Application (V2)
 
-This evolves the existing site into a store-to-store ordering platform. Nothing is rebuilt from scratch: the storefront shell, branding, admin dashboard, order status engine, auth gate and route structure all stay.
+Evolves the existing site into a mobile/tablet-first, installable ordering application for sari-sari stores and retailers. Nothing is rebuilt from scratch.
 
-## 1. What is preserved
+## 1. Preserved
 
-- Branding: logo, colors, typography, `StoreShell` header/footer, SEO/JSON-LD, sitemap.
-- Routes and layouts: public storefront, `_authenticated` gate, `/admin` area, admin login separation.
-- Admin model: single `admin` role, allowlist table + `admin_add/remove/set_active` functions, `has_role`/`is_admin`.
-- Orders engine: order numbering (`DSM-YYYYMMDD-####`), status transitions, admin status changes, order history, snapshots of name/price.
-- Cart context, checkout auth gate, customer order history, profile page.
+- Branding: logo, colors, typography, `StoreShell` header/footer.
+- Routes and layouts: storefront routes, `_authenticated` gate, `/admin` area, separate admin login.
+- Admin model: single `admin` role, email allowlist table and functions, `has_role` / `is_admin`.
+- Order engine: order numbering (`DSM-YYYYMMDD-####`), status enum, server-side transition rules, admin order management, customer order history.
+- Cart context, checkout auth gate, customer profile page, SEO/config where still applicable.
 
-## 2. What is removed
+## 2. Modified
 
-Inventory is out of scope entirely.
+- Product model and every reader of it (catalog, product page, admin products, CSV, JSON-LD).
+- Product menu UI: large cards → compact ordering interface.
+- Customer authentication: email/password → mobile number + SMS OTP.
+- Checkout: adds store confirmation and SAKADA pricing mode.
+- Admin dashboard: distributor metrics instead of inventory metrics.
+- Layout priorities: phone and tablet only; desktop simply reuses the tablet layout at max width. No desktop-specific interface.
 
-- Product columns dropped: `sku`, `barcode`, `stock_qty`, `cost_price_cents`, `unit`, `description`.
-- Dropped: `inventory_adjustments` table, `admin_adjust_stock`, `store_settings.low_stock_threshold`, the Admin → Inventory page, all stock badges/"out of stock" UI, stock deduction and restore-on-cancel logic.
-- Product CSV import/export reduced to 3 columns.
-- Email/password as the customer's primary login (email becomes optional profile data).
-- Guest checkout stays removed; existing customer accounts and orders are wiped (fresh start), admin allowlist preserved.
+## 3. Removed
 
-## 3. What is added
+- Inventory entirely: `inventory_adjustments` table, `admin_adjust_stock`, stock deduction/restore in `place_order`, `store_settings.low_stock_threshold`, Admin → Inventory page, all stock/out-of-stock UI and validation.
+- Product fields no longer used: `sku`, `barcode`, `stock_qty`, `cost_price_cents`, `unit`, `description`.
+- Guest checkout (already removed) stays removed.
 
-- **Stores + SAKADA**: store profiles, application/approval lifecycle, store-scoped ordering.
-- **Mobile OTP login**: phone number as primary identity.
-- **PIN quick login** with a hard 2-month re-authentication ceiling.
-- **Wholesale price** per product, visible only to approved SAKADA stores.
-- **Admin**: SAKADA applications queue, customers & stores management page, distributor dashboard metrics.
-- **Reorder** from completed orders at current prices.
-- **Compact POS-style product menu** replacing the current card grid.
+## 4. Existing data safety
 
-## 4. Authentication changes
+No destructive step runs without confirmation.
 
-Primary identity becomes the mobile number using SMS OTP phone auth.
+- Before phase 1 I will report exact counts of customer accounts, orders, order items and products currently stored.
+- I will export the current products, orders and order items to CSV as a backup artifact you can download.
+- Historical orders are preserved. `order_items` already snapshots product name, unit price and line total, so dropping product columns does not damage history. Existing orders get `store_id = null`, `pricing_mode = 'regular'`.
+- Dropped product columns are the only irreversible schema loss; the CSV backup captures them first.
+- Existing accounts: email-based sign-in is kept working as a legacy path so no account is orphaned; new signups are mobile-first. If you'd rather clear test accounts, say so and I'll do it as a separate confirmed step.
 
-- `/account/auth` becomes: Mobile Number → send code → verify code → signed in. Create Account collects Full Name + Mobile (+ optional email) and verifies by the same code.
-- Password is no longer the customer credential; "Forgot Password" is replaced by "resend code" (OTP is inherently recoverable). Admin sign-in keeps email + password, unchanged and separate.
-- **Requires an SMS provider.** Supabase phone auth needs Twilio (or equivalent) credentials — Account SID, Auth Token, Messaging Service SID. I'll request these as secrets at build time; SMS is billed by the provider. Until they're supplied, phone sign-in cannot work end to end.
-- **PIN quick login**: after a verified sign-in, the customer may set a 4–6 digit PIN. The PIN unlocks a locally stored refresh session on that device only; it is never a server credential and never issues a new session on its own.
-- **2-month ceiling**: each full OTP authentication stamps `last_full_auth_at`. A client guard plus a server check reject any session (including PIN unlock) older than 60 days, force sign-out, and require a fresh OTP. Continued usage does not extend the window.
+## 5. Application shape (PWA, mobile & tablet)
 
-## 5. Store / SAKADA architecture
+- Web app manifest: name "De Silva Mini Mart", short name "De Silva", `display: standalone`, theme/background colors from the brand palette, maskable icons generated from the existing logo (unmodified artwork, padded only).
+- Head tags for manifest, theme-color, apple-touch-icon, mobile viewport.
+- Manifest-only installability — no service worker and no offline caching, since offline ordering isn't in scope. Installed app opens standalone and feels app-like.
+- App-like navigation: bottom tab bar on phones (Shop, Orders, Cart, Account), compact top bar with the logo; sticky bottom cart/order bar on the product menu.
+- Portability: everything stays standard React + TanStack Start + Postgres/Supabase SDK in the Git repo, no Lovable-only APIs in application code, env-driven configuration.
+
+## 6. Authentication
+
+Primary identity is the mobile number, verified by SMS OTP; no customer password.
+
+- Sign in: mobile → send code → verify → signed in.
+- Create account: full name + mobile (+ optional email) → OTP → account created.
+- Admin sign-in stays separate on email + password.
+- **Requires an SMS provider.** Phone OTP needs Twilio (or equivalent) credentials — Account SID, Auth Token, Messaging Service SID — plus per-message cost. This is the one hard blocker: I'll request these as secrets at phase 2, and phone sign-in cannot be verified end to end until they exist.
+
+**PIN quick login**
+
+- Set only after a successful OTP authentication; 4–6 digits.
+- Stored on-device as a salted hash used to unlock the locally held refresh token. Never sent to the server, never a credential, never able to mint a session on its own.
+- Attempt limiting: after 5 wrong PINs the stored session is wiped and full OTP is required.
+
+**Two-month re-authentication (calendar)**
+
+- Each full OTP auth stamps `last_full_auth_at` and computes `full_auth_expires_at` by adding 2 calendar months (Aug 16 → Oct 16; end-of-month clamps, e.g. Dec 31 → Feb 28/29).
+- Activity never extends it. On expiry: sign out, refuse PIN unlock, require OTP.
+- Enforced server-side too — order placement and other sensitive server functions reject a session whose `full_auth_expires_at` has passed, not just the client.
+
+## 7. Store / SAKADA architecture
 
 New table `stores`: `id`, `owner_id`, `store_name`, `store_address`, `contact_number`, `business_type`, `notes`, `sakada_status`, `applied_at`, `reviewed_at`, `reviewed_by`, `review_note`, timestamps.
 
 `sakada_status` enum: `pending`, `approved`, `rejected`, `suspended`.
 
-- Customer: Account → Settings → Add Store → submits → `pending`. One store per account in V1 (schema allows more later).
-- Only `approved` grants SAKADA. `rejected`/`suspended` show a clear status message and fall back to regular pricing.
-- Where a store exists, the UI leads with the store name ("Juan's Sari-Sari Store — SAKADA • Active") instead of the person's name.
+- Account → Settings → Add Store submits an application (`pending`). One store per account enforced in V1; the schema is per-owner rows so multiple stores are a later flag flip, not a redesign.
+- Only `approved` grants SAKADA. Rejected/suspended fall back to regular pricing with a clear status message.
+- Where an approved store exists, the app leads with the store name: "Juan's Sari-Sari Store — SAKADA • Active".
 
-## 6. Product architecture
+## 8. Product architecture
 
-`products` keeps only: `id`, `name`, `slug`, `price_cents`, `wholesale_price_cents` (nullable), `image_url`, `is_active`, `category_id`, timestamps.
+`products` keeps: `id`, `name`, `slug` (routing only, never shown as data), `price_cents`, `sakada_price_cents` (nullable), `image_url`, `is_active`, `category_id`, timestamps.
 
-- Availability is driven purely by `is_active`.
-- `wholesale_price_cents` is never returned to anonymous/regular sessions — a dedicated server function returns wholesale prices only when the caller has an approved store.
+- Availability is `is_active` only.
+- `sakada_price_cents` is resolved server-side: the catalog function returns an effective price per product, substituting the SAKADA price only when the caller has an approved store. Unauthorized callers never receive the wholesale number in any payload.
 
-## 7. Order architecture
+## 9. Order architecture
 
-`orders` gains `store_id`, `store_name_snapshot`, `is_sakada`, and `pricing_mode` (`regular` | `sakada`). `order_items` keeps product name + unit price snapshot + quantity + line total; the stock/inventory side effects are removed from `place_order`.
+`orders` gains `store_id`, `store_name_snapshot`, `pricing_mode` (`regular` | `sakada`). `order_items` keeps product reference, name snapshot, unit price snapshot, quantity, line total.
 
-- Checkout: cart → confirm store (if SAKADA) → review → place order. Pickup only.
+- `place_order` rewritten: no stock reads or writes, records store and pricing mode, recomputes prices server-side (client-sent prices are never trusted).
 - Status transitions unchanged and still enforced server-side; cancellation no longer restores stock.
-- **Reorder**: rebuilds the cart from a completed order's items, skipping inactive products, always at current prices.
+- **Reorder** on completed orders: rebuilds the cart from the order's items at current prices, skipping inactive products, and reports what was skipped.
 
-## 8. Admin architecture
+## 10. Admin architecture
 
-- **Dashboard** → "Distributor Dashboard": total/pending/preparing/ready/completed orders, total customers, SAKADA stores, pending applications, product count, recent orders. No inventory metrics.
-- **SAKADA Applications**: queue of pending stores with full store details; approve / reject / suspend / reactivate, each writing a review note and audit fields.
-- **Customers & Stores**: list of accounts with name, mobile, optional email, store name/address, SAKADA status, registration date, order count; drill into store and orders. Never any credential data.
-- **Products**: name, price, wholesale price, image, active toggle.
-- **Admin Access**: unchanged allowlist management.
+- **Distributor Dashboard**: total / pending / preparing / ready / completed orders, total customers, SAKADA stores, pending applications, total products, recent orders. No inventory metrics.
+- **SAKADA Applications**: store name, owner, mobile, email, address, business type, application date, status; approve / reject / suspend / reactivate, each recording `reviewed_at`, `reviewed_by`, `review_note`.
+- **Customers & Stores**: customer name, mobile, optional email, store name/address, SAKADA status, registration date, order count; drill into store and order history. No credential data anywhere.
+- **Products**: name, regular price, SAKADA price, image, active toggle. Nothing else.
+- **Admin Access**: existing allowlist management, unchanged.
 - Inventory page removed from the admin nav.
 
-## 9. Import / export
+## 11. Import / export
 
-CSV/Excel with exactly three columns: `Product Name`, `Price`, `Product Image`.
+CSV columns, exactly: `Product Name`, `Price`, `SAKADA Price`, `Product Image`. An optional leading `Product ID` column is accepted on import (and emitted on export as a hidden-from-storefront internal reference) so round-tripping is exact.
 
-- Import: upload → parse → validate (name required, price required and non-negative, image optional) → preview with new/update/error counts → confirm.
-- Identity for updates is the internal slug derived from the product name, so re-importing updates rather than duplicating. Internal IDs are never shown in the storefront.
-- Export: UTF-8 BOM, CRLF, quoted fields, catalog only.
+- Import pipeline: upload → parse → validate (name required; price required and non-negative; SAKADA price optional and non-negative; image optional) → match → preview → confirm.
+- Matching order: exact `Product ID` when present → exact normalized name match → fuzzy name candidates. Fuzzy candidates are never auto-applied; the preview lists each as "possible match" with the target product shown, and the admin picks update-this / create-new / skip per row. Rows with no match default to create.
+- Preview summary shows create / update / uncertain / error counts before anything is written.
+- Export: UTF-8 BOM, CRLF, fully quoted, catalog only, Excel-clean.
 
-## 10. UI changes
+## 12. Security
 
-- **Product menu** becomes a compact ordering terminal: small square thumbnails, name, price, inline quantity stepper with fast add.
-  - Mobile: dense vertical rows (image | name | price | add) with a sticky bottom cart bar.
-  - Tablet: tighter grid.
-  - Desktop: product list plus a persistent order panel side by side.
-- Category chips + search stay pinned above the list.
-- SAKADA customers see wholesale price with the regular price struck through, plus a store identity badge in the header and at checkout.
-- No SKU, stock, or technical fields anywhere customer-facing.
+- RLS: customers read/write only their own store row and read only their own orders; `sakada_status` and review fields are admin-write only via security-definer functions.
+- SAKADA price resolved and gated server-side, never merely hidden client-side.
+- All admin mutations behind `has_role(auth.uid(),'admin')`.
+- Session freshness (2-month rule) checked server-side on order placement.
+- No public admin signup, no self-promotion, admin auth separate from customer auth.
 
-## 11. Security
+## 13. Phases
 
-- RLS: customers read/write only their own `stores` and read only their own orders; store status fields are admin-write only (customers cannot set `approved`).
-- Wholesale price gated server-side, not just hidden in the UI.
-- Admin actions all go through security-definer functions guarded by `has_role(auth.uid(),'admin')`.
-- Session age validated on the server for order placement, not only in the browser.
-- Admin allowlist, no self-promotion, no public admin signup — unchanged.
+1. **Backup & audit** — count records, export products/orders/items to CSV, confirm with you before any drop.
+2. **Migration** — add `stores` + `sakada_status`, `products.sakada_price_cents`, order columns; drop inventory table/columns/functions; rewrite `place_order`; RLS and admin review functions.
+3. **Auth** — phone OTP sign-in/up, mobile-first profile, PIN quick login, calendar 2-month re-auth (client + server).
+4. **Stores** — Add Store form, application status screen, store identity in header and account.
+5. **App shell & catalog UI** — manifest/icons/standalone, bottom tab navigation, compact phone list, tablet grid + side order panel, category chips, search, sticky cart bar.
+6. **Checkout & orders** — store confirmation, pricing mode, order detail, reorder.
+7. **Admin** — distributor dashboard, SAKADA applications, customers & stores, simplified product form, 4-column import/export with match preview, remove inventory page.
+8. **QA** — OTP signup → add store → admin approve → SAKADA prices → order → status flow → reorder; PIN unlock and forced re-auth; regular vs SAKADA price isolation; guest blocked at checkout; install check on phone and tablet.
 
-## 12. Implementation phases
+## 14. Technical notes and blockers
 
-1. **Migration**: drop inventory columns/table/functions, add `wholesale_price_cents`, create `stores` + `sakada_status`, extend `orders`, rewrite `place_order`, add store/SAKADA RLS + admin review functions, clear existing customer data.
-2. **Auth**: phone OTP sign-in/sign-up, profile mobile-first, PIN quick login, 2-month re-auth enforcement.
-3. **Stores**: Add Store form, application status page, store identity in header/account.
-4. **Catalog UI**: compact product menu, responsive layouts, SAKADA pricing display.
-5. **Checkout & orders**: store selection, order snapshots, my orders detail, reorder.
-6. **Admin**: distributor dashboard, SAKADA applications, customers & stores, product form, 3-column import/export, remove inventory page.
-7. **QA**: OTP signup → add store → admin approve → wholesale prices → order → status flow → reorder; verify regular vs SAKADA and guest blocks.
-
-## 13. Technical notes
-
-- Phone auth requires Twilio credentials before phase 2 can be verified end to end.
-- Dropping product columns requires updating every reader: storefront functions, admin functions, CSV utilities, product detail page and JSON-LD offers (availability becomes `InStock` for active products).
-- Not built now: multiple stores per account, wholesale tiers, per-customer pricing, bulk discounts, delivery, payments, credit terms, reports, Loyverse integration.
+- **Blocker:** Twilio (or equivalent) SMS credentials are required before phone OTP works.
+- Dropping product columns touches storefront functions, admin functions, CSV utilities, cart line type, product detail page and JSON-LD offers (availability becomes InStock for active products).
+- Not built now: inventory, delivery, payments, credit terms, wholesale tiers, per-customer pricing, bulk discounts, multiple stores per account, sales reps, loyalty, Loyverse API, desktop-specific UI, native packaging, offline mode.
