@@ -147,7 +147,9 @@ export function StoreShell({
   pickupInstructions?: string | null | undefined;
 }) {
   const { count } = useCart();
+  const { user, isAdmin } = useIsAdmin();
   const [open, setOpen] = React.useState(false);
+
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
