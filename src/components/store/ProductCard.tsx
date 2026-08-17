@@ -64,8 +64,15 @@ export function ProductCard({ product, variant = "grid" }: { product: PublicProd
   const handleDec = () => setQuantity(product.id, Math.max(0, qty - 1));
 
   const price = (
-    <span className="font-display text-sm font-700 text-primary sm:text-base">
-      {formatPeso(product.price_cents)}
+    <span className="flex items-baseline gap-1">
+      {product.is_sakada_price && (
+        <span className="text-xs text-muted-foreground line-through">
+          {formatPeso(product.regular_price_cents)}
+        </span>
+      )}
+      <span className="font-display text-sm font-700 text-primary sm:text-base">
+        {formatPeso(product.price_cents)}
+      </span>
     </span>
   );
 
