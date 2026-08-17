@@ -1,6 +1,5 @@
 import * as React from "react";
-import { Link } from "@tanstack/react-router";
-import { Info } from "lucide-react";
+import { Leaf, Minus, Plus } from "lucide-react";
 import type { PublicProduct } from "@/lib/storefront.functions";
 import { formatPeso } from "@/lib/format";
 import { useCart } from "@/lib/cart";
@@ -8,14 +7,42 @@ import { Badge } from "@/components/ui/badge";
 
 type Variant = "list" | "grid";
 
+function Thumb({ product, className }: { product: PublicProduct; className: string }) {
+  return (
+    <div className={`${className} shrink-0 overflow-hidden rounded-xl bg-secondary`}>
+      {product.image_url ? (
+        <img
+          src={product.image_url}
+          alt={product.name}
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center text-secondary-foreground/40">
+          <Leaf className="size-5" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SakadaBadge() {
+  return (
+    <Badge className="h-4 shrink-0 rounded-full bg-highlight px-1.5 text-[10px] leading-none text-highlight-foreground">
+      SAKADA
+    </Badge>
+  );
+}
+
 /**
- * POS-style product row/tile. One tap anywhere adds 1 to the cart.
- * Colors come from theme tokens only.
+ * Compact ordering row/tile: image, name, price, add/quantity control only.
+ * No SKU, barcode, stock, cost, or other technical fields.
  */
 export function ProductCard({ product, variant = "grid" }: { product: PublicProduct; variant?: Variant }) {
-  const { add } = useCart();
+  const { add, setQuantity, lines } = useCart();
+  const line = lines.find((l) => l.product_id === product.id);
+  const qty = line?.quantity ?? 0;
   const [pulses, setPulses] = React.useState<number[]>([]);
-  const [pressed, setPressed] = React.useState(false);
   const seq = React.useRef(0);
 
   const handleAdd = () => {
@@ -32,34 +59,50 @@ export function ProductCard({ product, variant = "grid" }: { product: PublicProd
     const id = ++seq.current;
     setPulses((p) => [...p, id]);
     window.setTimeout(() => setPulses((p) => p.filter((x) => x !== id)), 600);
-    setPressed(true);
-    window.setTimeout(() => setPressed(false), 180);
   };
 
-  const priceEl = (
-    <span className="font-display text-base font-700 text-primary sm:text-lg">
+  const handleDec = () => setQuantity(product.id, Math.max(0, qty - 1));
+
+  const price = (
+    <span className="font-display text-sm font-700 text-primary sm:text-base">
       {formatPeso(product.price_cents)}
     </span>
   );
 
-  const sakadaBadge = product.is_sakada_price ? (
-    <Badge className="shrink-0 bg-highlight text-highlight-foreground">SAKADA</Badge>
-  ) : null;
-
-  const infoLink = (
-    <Link
-      to="/product/$slug"
-      params={{ slug: product.slug }}
-      aria-label={`View details for ${product.name}`}
-      onClick={(e) => e.stopPropagation()}
-      className="absolute right-1.5 bottom-1.5 rounded-full p-1.5 text-muted-foreground/70 transition-colors hover:bg-accent hover:text-accent-foreground"
-    >
-      <Info className="size-4" />
-    </Link>
-  );
+  const control =
+    qty > 0 ? (
+      <div className="flex shrink-0 items-center rounded-full border border-border bg-background">
+        <button
+          type="button"
+          onClick={handleDec}
+          aria-label={`Remove one ${product.name}`}
+          className="grid size-8 place-items-center rounded-full text-muted-foreground active:scale-95"
+        >
+          <Minus className="size-3.5" />
+        </button>
+        <span className="min-w-6 text-center text-sm font-700 tabular-nums">{qty}</span>
+        <button
+          type="button"
+          onClick={handleAdd}
+          aria-label={`Add one ${product.name}`}
+          className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground active:scale-95"
+        >
+          <Plus className="size-3.5" />
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={handleAdd}
+        aria-label={`Add ${product.name} to basket`}
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform active:scale-90"
+      >
+        <Plus className="size-4" />
+      </button>
+    );
 
   const pulseLayer = (
-    <span className="pointer-events-none absolute inset-x-0 top-1 flex justify-center">
+    <span className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
       {pulses.map((id) => (
         <span
           key={id}
@@ -73,47 +116,46 @@ export function ProductCard({ product, variant = "grid" }: { product: PublicProd
 
   if (variant === "list") {
     return (
-      <div className="relative">
-        <button
-          type="button"
-          onClick={handleAdd}
-          aria-label={`Add ${product.name} to basket`}
-          className={`flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-[background-color] duration-150 select-none hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none active:bg-accent/70 sm:py-4 ${
-            pressed ? "bg-accent/70" : ""
-          }`}
-        >
-          <span className="min-w-0 flex-1 truncate text-sm leading-snug font-medium sm:text-base">
-            {product.name}
+      <div
+        className={`relative flex items-center gap-3 px-3 py-2 ${qty > 0 ? "bg-accent/40" : ""}`}
+        onClick={() => qty === 0 && handleAdd()}
+      >
+        <Thumb product={product} className="size-12" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm leading-tight font-medium">{product.name}</p>
+          <span className="mt-0.5 flex items-center gap-1.5">
+            {price}
+            {product.is_sakada_price && <SakadaBadge />}
           </span>
-          <span className="flex shrink-0 items-center gap-2">
-            {sakadaBadge}
-            {priceEl}
-          </span>
-        </button>
+        </div>
+        {control}
         {pulseLayer}
       </div>
     );
   }
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={handleAdd}
-        aria-label={`Add ${product.name} to basket`}
-        className={`flex h-full w-full flex-col gap-1.5 rounded-2xl border border-border bg-card p-3 text-left shadow-sm transition-[transform,box-shadow,background-color] duration-150 select-none hover:bg-accent/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.97] sm:p-3.5 ${
-          pressed ? "scale-[0.97] bg-accent/60 shadow-md" : ""
-        }`}
-      >
-        <span className="line-clamp-2 text-sm leading-snug font-medium sm:text-base">
-          {product.name}
+    <div
+      className={`relative flex flex-col gap-1.5 rounded-xl border border-border bg-card p-2 ${
+        qty > 0 ? "border-primary/50 bg-accent/40" : ""
+      }`}
+      onClick={(e) => {
+        if (qty === 0 && !(e.target as HTMLElement).closest("button")) handleAdd();
+      }}
+    >
+      <Thumb product={product} className="aspect-square w-full" />
+      <p className="line-clamp-2 min-h-8 text-xs leading-tight font-medium">{product.name}</p>
+      <div className="flex items-center justify-between gap-1">
+        <span className="flex min-w-0 flex-col">
+          {price}
+          {product.is_sakada_price && (
+            <span className="mt-0.5">
+              <SakadaBadge />
+            </span>
+          )}
         </span>
-        <span className="flex items-center gap-2">
-          {sakadaBadge}
-          {priceEl}
-        </span>
-      </button>
-      {infoLink}
+        {control}
+      </div>
       {pulseLayer}
     </div>
   );
