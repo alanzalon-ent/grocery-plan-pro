@@ -4,6 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Leaf, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { productQuery, storefrontQuery } from "@/lib/storefront-query";
+import { useCatalog } from "@/lib/use-catalog";
 import { StoreShell } from "@/components/store/StoreShell";
 import { ProductCard } from "@/components/store/ProductCard";
 import { Button } from "@/components/ui/button";
@@ -89,7 +90,8 @@ function ProductPage() {
   const { add } = useCart();
   const [qty, setQty] = React.useState(1);
 
-  const product = data.product!;
+  const { products: myProducts } = useCatalog(store.products);
+  const product = myProducts.find((p) => p.slug === slug) ?? data.product!;
   const out = false;
   const category = store.categories.find((c) => c.id === product.category_id);
 
@@ -126,7 +128,14 @@ function ProductPage() {
             {product.is_sakada_price && (
               <p className="mt-2 text-sm font-medium text-highlight">SAKADA wholesale price</p>
             )}
-            <p className="mt-5 font-display text-3xl font-700">{formatPeso(product.price_cents)}</p>
+            <p className="mt-5 flex items-baseline gap-2 font-display text-3xl font-700">
+              {product.is_sakada_price && (
+                <span className="text-lg text-muted-foreground line-through">
+                  {formatPeso(product.regular_price_cents)}
+                </span>
+              )}
+              {formatPeso(product.price_cents)}
+            </p>
 
 
 
