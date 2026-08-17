@@ -9,7 +9,7 @@ Rework `StoreShell` into a mobile/tablet-first app frame:
 - Fixed bottom tab bar: **Shop | Orders | Cart | Account** with icons, active state, and a cart count badge (reusing the existing badge animation).
 - Content area gets bottom padding so the tab bar never covers it.
 - Tablet: same tab bar, wider content container; no separate desktop design.
-- Footer content is trimmed to a short block on the Shop/About pages only.
+- Ordering comes first: no hero sections, banners, promo blocks or marketing copy. The home tab goes straight to the product menu. The footer shrinks to a minimal line (or is dropped on ordering screens); About stays reachable but gets no extra work beyond keeping it functional.
 
 ## 2. Compact product menu
 
