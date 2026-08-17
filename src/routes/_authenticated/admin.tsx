@@ -66,7 +66,7 @@ function AdminLayout() {
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2">
             <StoreLogo className="h-9 w-9" />
-            <span className="font-display font-700 text-primary">Store Admin</span>
+            <span className="font-display font-700 text-primary">De Silva Mini Mart — Admin</span>
           </Link>
           <Button
             variant="ghost"
