@@ -9,7 +9,7 @@ Rework `StoreShell` into a mobile/tablet-first app frame:
 - Fixed bottom tab bar: **Shop | Orders | Cart | Account** with icons, active state, and a cart count badge (reusing the existing badge animation).
 - Content area gets bottom padding so the tab bar never covers it.
 - Tablet: same tab bar, wider content container; no separate desktop design.
-- Footer content is trimmed to a short block on the Shop/About pages only.
+- Ordering comes first: no hero sections, banners, promo blocks or marketing copy. The home tab goes straight to the product menu. The footer shrinks to a minimal line (or is dropped on ordering screens); About stays reachable but gets no extra work beyond keeping it functional.
 
 ## 2. Compact product menu
 
@@ -35,10 +35,10 @@ Restructure `/account` into a list-style app menu: Profile, My Store, SAKADA Sta
 ## 5. Admin app UI
 
 Retitle to **De Silva Mini Mart — Admin** and make it terminal-like:
-- Dashboard becomes an order-processing screen: Pending orders first and most prominent, then Preparing, Ready, and a compact stat strip.
+- Dashboard becomes an order-processing screen: incoming/Pending orders dominate the screen, then Preparing, Ready, and a small stat strip below.
 - Order cards show order number, store name, customer name, SAKADA/Regular badge, item count, total, date/time.
-- Visual workflow strip: Pending → Accept → Preparing → Order Finished → Order Ready, driven by the existing status values and existing status-update calls only (no new transitions or backend changes).
-- Top-level admin nav reduced to Orders + Settings/Menu.
+- Visual workflow strip: Pending → Accept → Preparing → Order Finished → Order Ready. Only existing backend statuses and existing status-update calls are used; "Order Finished" renders as a UI-only label/action mapped onto an existing status — no new statuses or transitions are created.
+- Top-level admin nav reduced to Orders + Settings/Menu; everything else (products, SAKADA, customers, admin access, printer) lives only inside Settings/Menu.
 
 ## 6. Admin settings menu
 
