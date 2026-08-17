@@ -17,6 +17,7 @@ type CartContextValue = {
   add: (line: Omit<CartLine, "quantity">, quantity?: number) => void;
   setQuantity: (productId: string, quantity: number) => void;
   remove: (productId: string) => void;
+  reprice: (catalog: Array<{ product_id: string; price_cents: number; name: string }>) => void;
   clear: () => void;
   hydrated: boolean;
 };
@@ -71,6 +72,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           prev.map((l) => (l.product_id === productId ? { ...l, quantity: clamp(quantity) } : l)),
         ),
 
+      reprice: (catalog) =>
+        setLines((prev) => {
+          let changed = false;
+          const next = prev.map((l) => {
+            const match = catalog.find((c) => c.product_id === l.product_id);
+            if (!match || match.price_cents === l.price_cents) return l;
+            changed = true;
+            return { ...l, price_cents: match.price_cents, name: match.name };
+          });
+          return changed ? next : prev;
+        }),
       remove: (productId) => setLines((prev) => prev.filter((l) => l.product_id !== productId)),
       clear: () => setLines([]),
     };

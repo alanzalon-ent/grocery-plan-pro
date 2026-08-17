@@ -285,6 +285,9 @@ export type AdminStore = {
   applied_at: string;
   reviewed_at: string | null;
   review_note: string | null;
+  owner_name: string | null;
+  owner_email: string | null;
+  owner_mobile: string | null;
 };
 
 export const listStores = createServerFn({ method: "GET" })

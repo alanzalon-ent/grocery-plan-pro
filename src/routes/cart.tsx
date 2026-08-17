@@ -6,6 +6,7 @@ import { StoreShell } from "@/components/store/StoreShell";
 import { Button } from "@/components/ui/button";
 import { formatPeso } from "@/lib/format";
 import { useCart } from "@/lib/cart";
+import { useCatalog } from "@/lib/use-catalog";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/cart")({
 function CartPage() {
   const { data: store } = useSuspenseQuery(storefrontQuery);
   const { lines, setQuantity, remove, subtotalCents, hydrated } = useCart();
+  const { store: myStore, sakadaActive } = useCatalog(store.products);
 
   return (
     <StoreShell
@@ -36,6 +38,16 @@ function CartPage() {
     >
       <div className="mx-auto max-w-4xl px-4 py-10">
         <h1 className="text-3xl font-700 text-primary">Your basket</h1>
+
+        {sakadaActive && myStore && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-highlight/40 bg-highlight/10 px-3 py-2 text-sm">
+            <span className="font-medium">{myStore.store_name}</span>
+            <span className="rounded-full bg-highlight px-2 py-0.5 text-[10px] font-700 text-highlight-foreground">
+              SAKADA ACTIVE
+            </span>
+            <span className="text-muted-foreground">Wholesale pricing applied to this basket.</span>
+          </div>
+        )}
 
         {!hydrated ? (
           <p className="mt-6 text-sm text-muted-foreground">Loading your basket…</p>

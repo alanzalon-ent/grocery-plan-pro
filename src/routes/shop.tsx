@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { storefrontQuery } from "@/lib/storefront-query";
+import { useCatalog } from "@/lib/use-catalog";
 import { StoreShell } from "@/components/store/StoreShell";
 import { ProductMenu } from "@/components/store/ProductMenu";
 
@@ -55,13 +56,14 @@ export const Route = createFileRoute("/shop")({
 
 function Shop() {
   const { data } = useSuspenseQuery(storefrontQuery);
+  const { products } = useCatalog(data.products);
   const search = Route.useSearch();
 
   return (
     <StoreShell storeName={data.settings?.store_name}>
       <h1 className="sr-only">Shop groceries</h1>
       <ProductMenu
-        products={data.products}
+        products={products}
         categories={data.categories}
         initialQuery={search.q}
         initialCategory={search.category}

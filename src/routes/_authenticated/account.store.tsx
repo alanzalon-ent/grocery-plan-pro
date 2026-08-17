@@ -30,20 +30,20 @@ export const Route = createFileRoute("/_authenticated/account/store")({
 
 const STATUS_COPY: Record<string, { label: string; text: string }> = {
   pending: {
-    label: "Pending review",
-    text: "Your application is waiting for review. You will keep regular prices until it is approved.",
+    label: "PENDING",
+    text: "Your store application is waiting for admin approval. Regular pricing applies until it is approved.",
   },
   approved: {
-    label: "SAKADA approved",
-    text: "Wholesale SAKADA pricing is now applied automatically when you shop and check out.",
+    label: "SAKADA Active",
+    text: "Wholesale pricing is enabled for your store and applied automatically at checkout.",
   },
   rejected: {
-    label: "Not approved",
-    text: "Your application was not approved. You may update the details below and resubmit.",
+    label: "REJECTED",
+    text: "Your store application was rejected. You may update the details below and resubmit.",
   },
   suspended: {
-    label: "Suspended",
-    text: "This store account is suspended. Please contact the mini mart for assistance.",
+    label: "SUSPENDED",
+    text: "SAKADA privilege is currently suspended. Please contact the mini mart for assistance.",
   },
 };
 

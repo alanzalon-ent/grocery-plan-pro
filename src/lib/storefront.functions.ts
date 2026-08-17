@@ -8,6 +8,7 @@ type CatalogRow = {
   slug: string;
   category_id: string | null;
   image_url: string | null;
+  regular_price_cents: number;
   effective_price_cents: number;
   is_sakada_price: boolean;
 };
@@ -17,6 +18,7 @@ export type PublicProduct = {
   name: string;
   slug: string;
   price_cents: number;
+  regular_price_cents: number;
   is_sakada_price: boolean;
   image_url: string | null;
   category_id: string | null;
@@ -28,6 +30,7 @@ function toProduct(row: CatalogRow): PublicProduct {
     name: row.name,
     slug: row.slug,
     price_cents: row.effective_price_cents,
+    regular_price_cents: row.regular_price_cents ?? row.effective_price_cents,
     is_sakada_price: Boolean(row.is_sakada_price),
     image_url: row.image_url,
     category_id: row.category_id,
@@ -110,6 +113,25 @@ export const getProductBySlug = createServerFn({ method: "GET" })
     return { product, related };
   });
 
+
+/**
+ * Catalog for the signed-in customer. The server (get_catalog + has_sakada)
+ * decides whether wholesale SAKADA pricing applies — never the client.
+ */
+export const getMyCatalog = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [catalogRes, storeRes] = await Promise.all([
+      context.supabase.rpc("get_catalog", { p_slug: undefined as unknown as string }),
+      context.supabase.rpc("my_store"),
+    ]);
+    const rows = (catalogRes.data ?? []) as unknown as CatalogRow[];
+    const store = (storeRes.data ?? null) as {
+      store_name: string;
+      sakada_status: "pending" | "approved" | "rejected" | "suspended";
+    } | null;
+    return { products: rows.map(toProduct), store };
+  });
 
 const placeOrderSchema = z.object({
   customer_name: z.string().trim().min(2).max(80),

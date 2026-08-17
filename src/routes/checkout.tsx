@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatPeso } from "@/lib/format";
 import { useCart } from "@/lib/cart";
+import { useCatalog } from "@/lib/use-catalog";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/checkout")({
 function Checkout() {
   const { data: store } = useSuspenseQuery(storefrontQuery);
   const { lines, subtotalCents, clear, hydrated } = useCart();
+  const { store: myStore, sakadaActive } = useCatalog(store.products);
   const submitOrder = useServerFn(placeOrder);
   const navigate = useNavigate();
   const { user, loading: sessionLoading } = useSession();
@@ -177,6 +179,26 @@ function Checkout() {
         <p className="mt-1 text-sm text-muted-foreground">
           We'll prepare your basket and hold it at the counter under your account.
         </p>
+
+        {myStore && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm">
+            <span className="font-medium">{myStore.store_name}</span>
+            {sakadaActive ? (
+              <>
+                <span className="rounded-full bg-highlight px-2 py-0.5 text-[10px] font-700 text-highlight-foreground">
+                  SAKADA ACTIVE
+                </span>
+                <span className="text-muted-foreground">
+                  Wholesale SAKADA pricing is used for this order.
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">
+                Regular pricing applies — SAKADA status: {myStore.sakada_status}.
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
           <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-border bg-card p-6">
