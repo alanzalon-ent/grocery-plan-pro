@@ -80,6 +80,9 @@ function AdminStoresPage() {
                 </span>
               </div>
               <dl className="mt-3 grid gap-1 text-sm text-muted-foreground sm:grid-cols-2">
+                <div>Owner: {store.owner_name ?? "—"}</div>
+                <div>Mobile: {store.owner_mobile ?? store.contact_number ?? "—"}</div>
+                <div>Email: {store.owner_email ?? "—"}</div>
                 <div>Address: {store.store_address ?? "—"}</div>
                 <div>Contact: {store.contact_number ?? "—"}</div>
                 <div>Business type: {store.business_type ?? "—"}</div>
@@ -112,7 +115,11 @@ function AdminStoresPage() {
                         review.mutate({ id: store.id, status: s, note: notes[store.id] ?? "" })
                       }
                     >
-                      {s === "approved" ? "Approve" : s}
+                      {s === "approved"
+                        ? store.sakada_status === "suspended" || store.sakada_status === "rejected"
+                          ? "Reactivate"
+                          : "Approve"
+                        : s}
                     </Button>
                   ))}
               </div>
