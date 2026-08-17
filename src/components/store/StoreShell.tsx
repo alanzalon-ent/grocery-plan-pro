@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
-import { Menu, Search, ShoppingBasket, User, X } from "lucide-react";
+import { ClipboardList, LayoutGrid, ShoppingBasket, User } from "lucide-react";
 import { LOGO_URL } from "@/lib/brand";
 import { useCart } from "@/lib/cart";
 import { useSession } from "@/lib/use-session";
@@ -9,50 +9,7 @@ import { getAdminSession } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
-const NAV = [
-  { to: "/", label: "Home" },
-  { to: "/shop", label: "Shop" },
-  { to: "/orders", label: "Track Order" },
-  { to: "/about", label: "Visit Us" },
-] as const;
-
-function AccountButton() {
-  const { user, loading } = useSession();
-  const { data: admin } = useQuery({
-    queryKey: ["admin-session", user?.id ?? "none"],
-    queryFn: () => getAdminSession(),
-    enabled: Boolean(user),
-    retry: false,
-  });
-  if (loading) return null;
-  if (user && admin?.isAdmin) {
-    return (
-      <Button asChild variant="outline" className="gap-2 rounded-full" title="Store admin">
-        <Link to="/admin">
-          <User className="size-4" />
-          <span className="hidden sm:inline">Admin</span>
-        </Link>
-      </Button>
-    );
-  }
-  return user ? (
-    <Button asChild variant="outline" className="gap-2 rounded-full" title="My account">
-      <Link to="/account">
-        <User className="size-4" />
-        <span className="hidden sm:inline">Account</span>
-      </Link>
-    </Button>
-  ) : (
-    <Button asChild variant="outline" className="gap-2 rounded-full">
-      <Link to="/account/auth" search={{ redirect: "", mode: "signin" }}>
-        <User className="size-4" />
-        <span className="hidden sm:inline">Sign in</span>
-      </Link>
-    </Button>
-  );
-}
-
-export function StoreLogo({ className = "h-11 w-11" }: { className?: string }) {
+export function StoreLogo({ className = "h-9 w-9" }: { className?: string }) {
   return (
     <img
       src={LOGO_URL}
@@ -64,12 +21,66 @@ export function StoreLogo({ className = "h-11 w-11" }: { className?: string }) {
   );
 }
 
+function AdminShortcut() {
+  const { user } = useSession();
+  const { data } = useQuery({
+    queryKey: ["admin-session", user?.id ?? "none"],
+    queryFn: () => getAdminSession(),
+    enabled: Boolean(user),
+    retry: false,
+  });
+  if (!user || !data?.isAdmin) return null;
+  return (
+    <Button asChild variant="outline" size="sm" className="rounded-full">
+      <Link to="/admin">Admin</Link>
+    </Button>
+  );
+}
+
+function TabItem({
+  to,
+  label,
+  icon: Icon,
+  exact,
+  badge,
+}: {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  exact?: boolean;
+  badge?: number;
+}) {
+  return (
+    <Link
+      to={to}
+      activeOptions={{ exact: Boolean(exact) }}
+      activeProps={{ className: "text-primary" }}
+      inactiveProps={{ className: "text-muted-foreground" }}
+      className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium transition-colors"
+    >
+      <span className="relative">
+        <Icon className="size-5" />
+        {badge && badge > 0 ? (
+          <Badge
+            key={badge}
+            className="pos-cart-pop absolute -top-2 -right-3 h-4 min-w-4 justify-center rounded-full bg-highlight px-1 text-[10px] leading-none text-highlight-foreground"
+          >
+            {badge}
+          </Badge>
+        ) : null}
+      </span>
+      {label}
+    </Link>
+  );
+}
+
+/**
+ * App-style shell: compact top bar + fixed bottom tab bar.
+ * Mobile/tablet first — ordering is the priority, no marketing chrome.
+ */
 export function StoreShell({
   children,
   storeName = "De Silva Mini Mart",
-  phone,
-  email,
-  pickupInstructions,
 }: {
   children: React.ReactNode;
   storeName?: string | undefined;
@@ -78,123 +89,36 @@ export function StoreShell({
   pickupInstructions?: string | null | undefined;
 }) {
   const { count } = useCart();
-  const [open, setOpen] = React.useState(false);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <div className="bg-primary px-4 py-2 text-center text-xs font-medium text-primary-foreground">
-        Your Daily Essentials, Always Here — order online, pick up in store.
-      </div>
-
       <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-18 max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/" className="flex items-center gap-3">
+        <div className="mx-auto grid h-14 max-w-4xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4">
+          <Link to="/" className="flex min-w-0 items-center gap-2">
             <StoreLogo />
-            <span className="font-display text-lg leading-tight font-700 text-primary sm:text-xl">
+            <span className="truncate font-display text-base leading-tight font-700 text-primary">
               {storeName}
             </span>
           </Link>
-
-          <nav className="ml-auto hidden items-center gap-1 md:flex">
-            {NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="rounded-full px-4 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-accent-foreground"
-                activeProps={{ className: "bg-accent text-accent-foreground" }}
-                activeOptions={{ exact: item.to === "/" }}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="ml-auto flex items-center gap-2 md:ml-2">
-            <Button asChild variant="outline" size="icon" className="md:hidden" aria-label="Search products">
-              <Link to="/shop" search={{ q: "", category: "", sort: "name" }}>
-                <Search className="size-4" />
-              </Link>
-            </Button>
-            <AccountButton />
-            <Button asChild className="relative gap-2 rounded-full">
-              <Link to="/cart">
-                <ShoppingBasket className="size-4" />
-                <span className="hidden sm:inline">Basket</span>
-                {count > 0 && (
-                  <Badge
-                    key={count}
-                    className="pos-cart-pop absolute -top-2 -right-2 h-5 min-w-5 justify-center rounded-full bg-highlight px-1.5 text-highlight-foreground"
-                  >
-                    {count}
-                  </Badge>
-                )}
-              </Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              aria-label="Toggle menu"
-              onClick={() => setOpen((v) => !v)}
-            >
-              {open ? <X className="size-5" /> : <Menu className="size-5" />}
-            </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            <AdminShortcut />
           </div>
         </div>
-
-        {open && (
-          <nav className="border-t border-border bg-card px-4 py-2 md:hidden">
-            {NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setOpen(false)}
-                className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 hover:bg-accent"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        )}
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 pb-24">{children}</main>
 
-      <footer className="mt-16 border-t border-border bg-primary text-primary-foreground">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <div className="flex items-center gap-3">
-              <StoreLogo className="h-12 w-12 bg-primary-foreground/10" />
-              <span className="font-display text-lg font-700">{storeName}</span>
-            </div>
-            <p className="mt-3 text-sm text-primary-foreground/80">
-              Your neighbourhood mini mart for daily essentials. Reserve your basket online and collect
-              it at the counter.
-            </p>
-          </div>
-          <div>
-            <h2 className="font-display text-base">Store pickup</h2>
-            <p className="mt-3 text-sm whitespace-pre-line text-primary-foreground/80">
-              {pickupInstructions ?? "Bring your order number to the counter to collect and pay."}
-            </p>
-          </div>
-          <div>
-            <h2 className="font-display text-base">Get in touch</h2>
-            <ul className="mt-3 space-y-1.5 text-sm text-primary-foreground/80">
-              {phone && <li>Phone: {phone}</li>}
-              {email && <li>Email: {email}</li>}
-              <li>
-                <Link to="/orders" className="underline underline-offset-4">
-                  Track an existing order
-                </Link>
-              </li>
-            </ul>
-          </div>
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/98 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+      >
+        <div className="mx-auto flex max-w-4xl items-stretch">
+          <TabItem to="/" label="Shop" icon={LayoutGrid} exact />
+          <TabItem to="/orders" label="Orders" icon={ClipboardList} />
+          <TabItem to="/cart" label="Cart" icon={ShoppingBasket} badge={count} />
+          <TabItem to="/account" label="Account" icon={User} />
         </div>
-        <div className="border-t border-primary-foreground/15 px-4 py-4 text-center text-xs text-primary-foreground/70">
-          © {new Date().getFullYear()} {storeName}. All rights reserved.
-        </div>
-      </footer>
+      </nav>
     </div>
   );
 }
