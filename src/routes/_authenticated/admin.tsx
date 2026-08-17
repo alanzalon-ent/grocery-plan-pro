@@ -7,15 +7,11 @@ import { StoreLogo } from "@/components/store/StoreShell";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
-  { to: "/admin", label: "Dashboard", exact: true },
-  { to: "/admin/orders", label: "Orders", exact: false },
-  { to: "/admin/products", label: "Products", exact: false },
-  { to: "/admin/stores", label: "SAKADA Stores", exact: false },
-
-  
-  { to: "/admin/data", label: "Import / Export", exact: false },
-  { to: "/admin/settings", label: "Settings", exact: false },
+  { to: "/admin", label: "Orders", exact: true },
+  { to: "/admin/orders", label: "All orders", exact: false },
+  { to: "/admin/menu", label: "Menu", exact: false },
 ] as const;
+
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -70,7 +66,7 @@ function AdminLayout() {
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2">
             <StoreLogo className="h-9 w-9" />
-            <span className="font-display font-700 text-primary">Store Admin</span>
+            <span className="font-display font-700 text-primary">De Silva Mini Mart — Admin</span>
           </Link>
           <Button
             variant="ghost"
