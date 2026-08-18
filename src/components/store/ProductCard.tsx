@@ -45,7 +45,8 @@ export function ProductCard({ product, variant = "grid" }: { product: PublicProd
   const [pulses, setPulses] = React.useState<number[]>([]);
   const seq = React.useRef(0);
 
-  const handleAdd = () => {
+  const handleAdd = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     add(
       {
         product_id: product.id,
@@ -61,7 +62,10 @@ export function ProductCard({ product, variant = "grid" }: { product: PublicProd
     window.setTimeout(() => setPulses((p) => p.filter((x) => x !== id)), 600);
   };
 
-  const handleDec = () => setQuantity(product.id, Math.max(0, qty - 1));
+  const handleDec = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setQuantity(product.id, qty - 1);
+  };
 
   const price = (
     <span className="flex items-baseline gap-1">
@@ -125,7 +129,9 @@ export function ProductCard({ product, variant = "grid" }: { product: PublicProd
     return (
       <div
         className={`relative flex items-center gap-3 px-3 py-2 ${qty > 0 ? "bg-accent/40" : ""}`}
-        onClick={() => qty === 0 && handleAdd()}
+        onClick={(e) => {
+          if (qty === 0 && !(e.target as HTMLElement).closest("button")) handleAdd();
+        }}
       >
         <Thumb product={product} className="size-12" />
         <div className="min-w-0 flex-1">

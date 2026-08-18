@@ -69,7 +69,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }),
       setQuantity: (productId, quantity) =>
         setLines((prev) =>
-          prev.map((l) => (l.product_id === productId ? { ...l, quantity: clamp(quantity) } : l)),
+          quantity <= 0
+            ? prev.filter((l) => l.product_id !== productId)
+            : prev.map((l) => (l.product_id === productId ? { ...l, quantity: clamp(quantity) } : l)),
         ),
 
       reprice: (catalog) =>
