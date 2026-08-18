@@ -5,6 +5,7 @@ import { StoreShell } from "@/components/store/StoreShell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime, formatPeso, STATUS_LABELS } from "@/lib/format";
+import { STATUS_MESSAGES } from "@/lib/notifications";
 
 export const Route = createFileRoute("/_authenticated/account/orders")({
   head: () => ({
@@ -55,6 +56,9 @@ function MyOrders() {
                     {formatDateTime(order.created_at)}
                   </span>
                 </div>
+                <p className="mt-3 rounded-xl bg-accent/60 px-3 py-2 text-sm">
+                  {STATUS_MESSAGES[order.status] ?? STATUS_LABELS[order.status]}
+                </p>
                 <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
                   {order.items.map((item, index) => (
                     <li key={`${order.order_number}-${index}`} className="flex justify-between gap-3">

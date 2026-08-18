@@ -1,0 +1,14 @@
+{
+  "name": "De Silva Mini Mart",
+  "short_name": "De Silva",
+  "description": "Order groceries from De Silva Mini Mart and pick them up in store.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f6b3b",
+  "icons": [
+    { "src": "/favicon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
