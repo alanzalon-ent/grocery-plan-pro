@@ -68,6 +68,69 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          audience: string
+          body: string
+          created_at: string
+          data: Json
+          event_key: string
+          id: string
+          kind: string
+          order_id: string | null
+          order_number: string | null
+          read_at: string | null
+          recipient_id: string
+          store_id: string | null
+          title: string
+        }
+        Insert: {
+          audience: string
+          body: string
+          created_at?: string
+          data?: Json
+          event_key: string
+          id?: string
+          kind: string
+          order_id?: string | null
+          order_number?: string | null
+          read_at?: string | null
+          recipient_id: string
+          store_id?: string | null
+          title: string
+        }
+        Update: {
+          audience?: string
+          body?: string
+          created_at?: string
+          data?: Json
+          event_key?: string
+          id?: string
+          kind?: string
+          order_id?: string | null
+          order_number?: string | null
+          read_at?: string | null
+          recipient_id?: string
+          store_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_counters: {
         Row: {
           last_seq: number
