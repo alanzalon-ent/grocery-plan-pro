@@ -23,9 +23,9 @@ export const recordFullVerification = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc("record_full_verification", {
-      p_full_name: data.full_name ?? null,
-      p_mobile: data.mobile ?? null,
-      p_email: data.email ?? null,
+      p_full_name: data.full_name ?? undefined,
+      p_mobile: data.mobile ?? undefined,
+      p_email: data.email ?? undefined,
     });
     if (error) {
       console.error("record_full_verification failed", error);
