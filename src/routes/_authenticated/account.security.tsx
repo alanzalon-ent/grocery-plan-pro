@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { KeyRound, LogOut, ShieldCheck, Smartphone } from "lucide-react";
 import { signOutEverything } from "@/lib/sign-out";
+import { changeCredentials } from "@/lib/credentials.functions";
 import { getAuthStatus } from "@/lib/auth.functions";
 import { formatPhMobile } from "@/lib/phone";
 import { clearPin, isPinEnabled, isValidPinFormat, setPin } from "@/lib/pin";
