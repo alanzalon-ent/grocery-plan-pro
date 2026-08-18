@@ -51,7 +51,7 @@ function AdminLayout() {
             className="mt-6 rounded-full"
             onClick={async () => {
               await supabase.auth.signOut();
-              navigate({ to: "/admin/login" });
+              navigate({ to: "/login", search: { redirect: "", mode: "signin" } });
             }}
           >
             Sign out
@@ -78,7 +78,7 @@ function AdminLayout() {
             className="gap-2"
             onClick={async () => {
               await supabase.auth.signOut();
-              navigate({ to: "/admin/login" });
+              navigate({ to: "/login", search: { redirect: "", mode: "signin" } });
             }}
           >
             <LogOut className="size-4" /> Sign out

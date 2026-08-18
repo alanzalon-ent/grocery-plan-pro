@@ -143,12 +143,12 @@ function Checkout() {
 
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild className="rounded-full">
-              <Link to="/account/auth" search={{ redirect: "/checkout", mode: "signin" }}>
+              <Link to="/login" search={{ redirect: "/checkout", mode: "signin" }}>
                 Sign in
               </Link>
             </Button>
             <Button asChild variant="outline" className="rounded-full">
-              <Link to="/account/auth" search={{ redirect: "/checkout", mode: "signup" }}>
+              <Link to="/login" search={{ redirect: "/checkout", mode: "signup" }}>
                 Create account
               </Link>
             </Button>

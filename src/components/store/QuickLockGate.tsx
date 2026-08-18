@@ -57,7 +57,7 @@ export function QuickLockGate({ children }: { children: React.ReactNode }) {
         clearPin();
         await supabase.auth.signOut();
         setLocked(false);
-        navigate({ to: "/account/auth", search: { redirect: "", mode: "signin" }, replace: true });
+        navigate({ to: "/login", search: { redirect: "", mode: "signin" }, replace: true });
         return;
       }
       setRemaining(result.remaining);
@@ -71,7 +71,7 @@ export function QuickLockGate({ children }: { children: React.ReactNode }) {
     clearPin();
     await supabase.auth.signOut();
     setLocked(false);
-    navigate({ to: "/account/auth", search: { redirect: "", mode: "signin" }, replace: true });
+    navigate({ to: "/login", search: { redirect: "", mode: "signin" }, replace: true });
   };
 
   return (
@@ -108,7 +108,7 @@ export function QuickLockGate({ children }: { children: React.ReactNode }) {
           onClick={() => void useMobileInstead()}
           className="mt-5 text-sm text-muted-foreground underline underline-offset-4"
         >
-          Use mobile number instead
+          Log in with password instead
         </button>
       </div>
     </div>
