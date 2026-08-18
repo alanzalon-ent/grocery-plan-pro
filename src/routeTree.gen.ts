@@ -19,9 +19,7 @@ import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
-import { Route as AccountAuthRouteImport } from './routes/account.auth'
 import { Route as AccountResetPasswordRouteImport } from './routes/account.reset-password'
-import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as OrderOrderNumberRouteImport } from './routes/order.$orderNumber'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
@@ -85,19 +83,9 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AccountAuthRoute = AccountAuthRouteImport.update({
-  id: '/account/auth',
-  path: '/account/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AccountResetPasswordRoute = AccountResetPasswordRouteImport.update({
   id: '/account/reset-password',
   path: '/account/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminLoginRoute = AdminLoginRouteImport.update({
-  id: '/admin/login',
-  path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrderOrderNumberRoute = OrderOrderNumberRouteImport.update({
@@ -184,9 +172,7 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
-  '/account/auth': typeof AccountAuthRoute
   '/account/reset-password': typeof AccountResetPasswordRoute
-  '/admin/login': typeof AdminLoginRoute
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
@@ -210,9 +196,7 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/account/auth': typeof AccountAuthRoute
   '/account/reset-password': typeof AccountResetPasswordRoute
-  '/admin/login': typeof AdminLoginRoute
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
@@ -239,9 +223,7 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
-  '/account/auth': typeof AccountAuthRoute
   '/account/reset-password': typeof AccountResetPasswordRoute
-  '/admin/login': typeof AdminLoginRoute
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
   '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRoute
@@ -268,9 +250,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/sitemap.xml'
     | '/admin'
-    | '/account/auth'
     | '/account/reset-password'
-    | '/admin/login'
     | '/order/$orderNumber'
     | '/product/$slug'
     | '/account/orders'
@@ -294,9 +274,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/shop'
     | '/sitemap.xml'
-    | '/account/auth'
     | '/account/reset-password'
-    | '/admin/login'
     | '/order/$orderNumber'
     | '/product/$slug'
     | '/account/orders'
@@ -322,9 +300,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/sitemap.xml'
     | '/_authenticated/admin'
-    | '/account/auth'
     | '/account/reset-password'
-    | '/admin/login'
     | '/order/$orderNumber'
     | '/product/$slug'
     | '/_authenticated/account/orders'
@@ -350,9 +326,7 @@ export interface RootRouteChildren {
   OrdersRoute: typeof OrdersRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  AccountAuthRoute: typeof AccountAuthRoute
   AccountResetPasswordRoute: typeof AccountResetPasswordRoute
-  AdminLoginRoute: typeof AdminLoginRoute
   OrderOrderNumberRoute: typeof OrderOrderNumberRoute
   ProductSlugRoute: typeof ProductSlugRoute
 }
@@ -429,25 +403,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/account/auth': {
-      id: '/account/auth'
-      path: '/account/auth'
-      fullPath: '/account/auth'
-      preLoaderRoute: typeof AccountAuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/account/reset-password': {
       id: '/account/reset-password'
       path: '/account/reset-password'
       fullPath: '/account/reset-password'
       preLoaderRoute: typeof AccountResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/login': {
-      id: '/admin/login'
-      path: '/admin/login'
-      fullPath: '/admin/login'
-      preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/order/$orderNumber': {
@@ -596,9 +556,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRoute: OrdersRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  AccountAuthRoute: AccountAuthRoute,
   AccountResetPasswordRoute: AccountResetPasswordRoute,
-  AdminLoginRoute: AdminLoginRoute,
   OrderOrderNumberRoute: OrderOrderNumberRoute,
   ProductSlugRoute: ProductSlugRoute,
 }
