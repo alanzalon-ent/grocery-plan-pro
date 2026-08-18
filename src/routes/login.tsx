@@ -1,0 +1,399 @@
+import * as React from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { Lock } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { getAdminSession } from "@/lib/admin.functions";
+import { recordFullVerification } from "@/lib/auth.functions";
+import { identifierToEmail } from "@/lib/identity";
+import { normalizePhMobile } from "@/lib/phone";
+import {
+  attemptsRemaining,
+  clearPin,
+  isPinEnabled,
+  isValidPinFormat,
+  markUnlocked,
+  setPin,
+  verifyPin,
+} from "@/lib/pin";
+import { useSession } from "@/lib/use-session";
+import { StoreShell, StoreLogo } from "@/components/store/StoreShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+type Mode = "signin" | "signup";
+type Step = "credentials" | "pin-setup" | "pin-unlock";
+
+export const Route = createFileRoute("/login")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Log In | De Silva Mini Mart" },
+      {
+        name: "description",
+        content:
+          "Log in to De Silva Mini Mart with your mobile number or email and password to order groceries for store pickup.",
+      },
+      { property: "og:title", content: "Log In | De Silva Mini Mart" },
+      {
+        property: "og:description",
+        content: "One secure login for customers and store management.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  validateSearch: (search: Record<string, unknown>) => ({
+    redirect: typeof search["redirect"] === "string" ? (search["redirect"] as string) : "",
+    mode: search["mode"] === "signup" ? ("signup" as const) : ("signin" as const),
+  }),
+  component: LoginPage,
+});
+
+function safePath(path: string) {
+  return path.startsWith("/") && !path.startsWith("//") ? path : "/account";
+}
+
+/** Admins land on the merchant terminal unless a specific page was requested. */
+async function resolveDestination(requested: string, fallback: string) {
+  if (requested) return fallback;
+  try {
+    const session = await getAdminSession();
+    if (session?.isAdmin) return "/admin";
+  } catch {
+    /* not an admin — stay on the customer path */
+  }
+  return fallback;
+}
+
+function friendlyError(message: string, mode: Mode): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials"))
+    return "Those sign-in details were not accepted. Please check and try again.";
+  if (m.includes("already registered") || m.includes("already been registered"))
+    return "That account already exists. Log in instead.";
+  if (m.includes("pwned") || m.includes("compromised"))
+    return "That password has appeared in a data breach. Please choose a different one.";
+  if (m.includes("password")) return "Your password must be at least 8 characters.";
+  if (m.includes("rate") || m.includes("too many") || m.includes("security purposes"))
+    return "Too many attempts. Please wait a minute and try again.";
+  if (m.includes("signups not allowed"))
+    return mode === "signup" ? "New accounts are currently closed." : "Please try again.";
+  return "Something went wrong. Please try again.";
+}
+
+function LoginPage() {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const { user, loading } = useSession();
+
+  const [mode, setMode] = React.useState<Mode>(search.mode);
+  const [step, setStep] = React.useState<Step>("credentials");
+  const [form, setForm] = React.useState({ identifier: "", password: "", name: "" });
+  const [pin, setPinValue] = React.useState("");
+  const [pin2, setPin2] = React.useState("");
+  const [remaining, setRemaining] = React.useState(5);
+  const [busy, setBusy] = React.useState(false);
+
+  const destination = safePath(search.redirect || "/account");
+  const pinAvailable = !loading && Boolean(user) && isPinEnabled();
+
+  React.useEffect(() => {
+    if (pinAvailable) {
+      setStep("pin-unlock");
+      setRemaining(attemptsRemaining());
+    }
+  }, [pinAvailable]);
+
+  const finish = async () => {
+    navigate({ to: await resolveDestination(search.redirect, destination) });
+  };
+
+  const submitCredentials = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const email = identifierToEmail(form.identifier);
+    if (!email) {
+      toast.error("Enter your mobile number (09171234567), email, or account name.");
+      return;
+    }
+    if (form.password.length < 8) {
+      toast.error("Your password must be at least 8 characters.");
+      return;
+    }
+    if (mode === "signup" && form.name.trim().length < 2) {
+      toast.error("Please enter your full name.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      if (mode === "signup") {
+        const mobile = normalizePhMobile(form.identifier);
+        const { error } = await supabase.auth.signUp({
+          email,
+          password: form.password,
+          options: {
+            data: {
+              full_name: form.name.trim(),
+              ...(mobile ? { mobile } : {}),
+            },
+          },
+        });
+        if (error) {
+          toast.error(friendlyError(error.message, mode));
+          return;
+        }
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password: form.password,
+        });
+        if (signInError) {
+          toast.error(friendlyError(signInError.message, mode));
+          return;
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password: form.password,
+        });
+        if (error) {
+          toast.error(friendlyError(error.message, mode));
+          return;
+        }
+      }
+
+      markUnlocked();
+      const mobile = normalizePhMobile(form.identifier);
+      await recordFullVerification({
+        data: {
+          ...(form.name.trim() ? { full_name: form.name.trim() } : {}),
+          ...(mobile ? { mobile } : {}),
+          ...(form.identifier.includes("@") ? { email: form.identifier.trim() } : {}),
+        },
+      });
+
+      if (!isPinEnabled()) {
+        setStep("pin-setup");
+        return;
+      }
+      await finish();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const savePin = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!isValidPinFormat(pin)) {
+      toast.error("Your PIN must be 4 to 6 digits.");
+      return;
+    }
+    if (pin !== pin2) {
+      toast.error("The two PINs don't match.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await setPin(pin);
+      toast.success("Quick PIN enabled for this device.");
+      await finish();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unlockWithPin = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const result = await verifyPin(pin);
+      setPinValue("");
+      if (result.ok) {
+        await finish();
+        return;
+      }
+      if (result.lockedOut) {
+        clearPin();
+        await supabase.auth.signOut();
+        setStep("credentials");
+        toast.error("Too many incorrect PINs. Please log in with your password.");
+        return;
+      }
+      setRemaining(result.remaining);
+      toast.error(`Incorrect PIN. ${result.remaining} attempt${result.remaining === 1 ? "" : "s"} left.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const usePasswordInstead = async () => {
+    await supabase.auth.signOut();
+    setStep("credentials");
+  };
+
+  return (
+    <StoreShell>
+      <div className="mx-auto w-full max-w-md px-4 py-10">
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <div className="flex flex-col items-center text-center">
+            <StoreLogo className="h-14 w-14" />
+          </div>
+
+          {step === "credentials" && (
+            <>
+              <h1 className="mt-4 text-center font-display text-2xl font-700 text-primary">
+                {mode === "signin" ? "Log in" : "Create your account"}
+              </h1>
+              <p className="mt-1 text-center text-sm text-muted-foreground">
+                Use your mobile number or email with your password. Browsing stays open to everyone.
+              </p>
+
+              <form className="mt-6 space-y-4" onSubmit={submitCredentials}>
+                {mode === "signup" && (
+                  <div>
+                    <Label htmlFor="l-name">Full name</Label>
+                    <Input
+                      id="l-name"
+                      required
+                      autoComplete="name"
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                      placeholder="Juan Dela Cruz"
+                    />
+                  </div>
+                )}
+                <div>
+                  <Label htmlFor="l-id">Mobile number or email</Label>
+                  <Input
+                    id="l-id"
+                    required
+                    autoComplete="username"
+                    value={form.identifier}
+                    onChange={(e) => setForm({ ...form, identifier: e.target.value })}
+                    placeholder="09171234567"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="l-password">Password</Label>
+                  <Input
+                    id="l-password"
+                    type="password"
+                    required
+                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  />
+                </div>
+                <Button type="submit" className="w-full rounded-full" disabled={busy}>
+                  {busy
+                    ? mode === "signin"
+                      ? "Logging in…"
+                      : "Creating account…"
+                    : mode === "signin"
+                      ? "Log in"
+                      : "Create account"}
+                </Button>
+              </form>
+
+              <div className="mt-5 text-center text-sm">
+                <button
+                  type="button"
+                  className="text-primary underline underline-offset-4"
+                  onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+                >
+                  {mode === "signin" ? "Create an account" : "I already have an account"}
+                </button>
+              </div>
+            </>
+          )}
+
+          {step === "pin-unlock" && (
+            <>
+              <h1 className="mt-4 text-center font-display text-2xl font-700 text-primary">
+                Welcome back
+              </h1>
+              <p className="mt-1 text-center text-sm text-muted-foreground">
+                Enter your Quick PIN to continue on this device.
+              </p>
+              <form className="mt-6 space-y-3" onSubmit={unlockWithPin}>
+                <Input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  autoFocus
+                  aria-label="Quick PIN"
+                  value={pin}
+                  onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ""))}
+                  className="text-center text-xl tracking-[0.5em]"
+                />
+                <p className="text-center text-xs text-muted-foreground">
+                  {remaining} attempt{remaining === 1 ? "" : "s"} remaining
+                </p>
+                <Button type="submit" className="w-full rounded-full" disabled={busy || pin.length < 4}>
+                  <Lock className="mr-1 size-4" /> {busy ? "Checking…" : "Unlock"}
+                </Button>
+              </form>
+              <div className="mt-5 text-center text-sm">
+                <button
+                  type="button"
+                  className="text-muted-foreground underline underline-offset-4"
+                  onClick={() => void usePasswordInstead()}
+                >
+                  Log in with password instead
+                </button>
+              </div>
+            </>
+          )}
+
+          {step === "pin-setup" && (
+            <>
+              <h1 className="mt-4 text-center font-display text-2xl font-700 text-primary">
+                Set a Quick PIN
+              </h1>
+              <p className="mt-1 text-center text-sm text-muted-foreground">
+                A 4-6 digit PIN unlocks this device quickly. Your password is still required after two
+                months or on a new device.
+              </p>
+              <form className="mt-6 space-y-4" onSubmit={savePin}>
+                <div>
+                  <Label htmlFor="l-pin">Quick PIN</Label>
+                  <Input
+                    id="l-pin"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={pin}
+                    onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ""))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="l-pin2">Confirm PIN</Label>
+                  <Input
+                    id="l-pin2"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={pin2}
+                    onChange={(e) => setPin2(e.target.value.replace(/\D/g, ""))}
+                  />
+                </div>
+                <Button type="submit" className="w-full rounded-full" disabled={busy}>
+                  {busy ? "Saving…" : "Save PIN"}
+                </Button>
+                <button
+                  type="button"
+                  className="w-full text-center text-sm text-muted-foreground underline underline-offset-4"
+                  onClick={() => void finish()}
+                >
+                  Skip for now
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      </div>
+    </StoreShell>
+  );
+}

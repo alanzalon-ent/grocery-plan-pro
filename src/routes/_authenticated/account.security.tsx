@@ -3,7 +3,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { KeyRound, LogOut, ShieldCheck, Smartphone } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { signOutEverything } from "@/lib/sign-out";
+import { changeCredentials } from "@/lib/credentials.functions";
 import { getAuthStatus } from "@/lib/auth.functions";
 import { formatPhMobile } from "@/lib/phone";
 import { clearPin, isPinEnabled, isValidPinFormat, setPin } from "@/lib/pin";
@@ -82,11 +83,8 @@ function SecurityPage() {
   };
 
   const signOut = async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    clearPin();
-    await supabase.auth.signOut();
-    navigate({ to: "/", replace: true });
+    await signOutEverything(queryClient);
+    navigate({ to: "/login", search: { redirect: "", mode: "signin" }, replace: true });
   };
 
   return (
@@ -200,7 +198,95 @@ function SecurityPage() {
             </div>
           )}
         </div>
+
+        <CredentialsCard />
       </div>
     </StoreShell>
   );
 }
+
+function CredentialsCard() {
+  const [form, setForm] = React.useState({ current: "", identifier: "", password: "" });
+  const [busy, setBusy] = React.useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!form.current) {
+      toast.error("Enter your current password.");
+      return;
+    }
+    if (!form.identifier.trim() && !form.password) {
+      toast.error("Enter a new mobile number/email or a new password.");
+      return;
+    }
+    if (form.password && form.password.length < 8) {
+      toast.error("Your new password must be at least 8 characters.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await changeCredentials({
+        data: {
+          current_password: form.current,
+          ...(form.identifier.trim() ? { new_identifier: form.identifier.trim() } : {}),
+          ...(form.password ? { new_password: form.password } : {}),
+        },
+      });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setForm({ current: "", identifier: "", password: "" });
+      toast.success("Your sign-in details were updated.");
+    } catch {
+      toast.error("Could not update your credentials.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+      <h2 className="text-sm font-medium">Change sign-in details</h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Update the mobile number or email you log in with, your password, or both.
+      </p>
+      <form className="mt-4 space-y-4" onSubmit={submit}>
+        <div>
+          <Label htmlFor="c-current">Current password</Label>
+          <Input
+            id="c-current"
+            type="password"
+            autoComplete="current-password"
+            value={form.current}
+            onChange={(e) => setForm({ ...form, current: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label htmlFor="c-id">New mobile number or email (optional)</Label>
+          <Input
+            id="c-id"
+            autoComplete="username"
+            value={form.identifier}
+            onChange={(e) => setForm({ ...form, identifier: e.target.value })}
+            placeholder="09171234567"
+          />
+        </div>
+        <div>
+          <Label htmlFor="c-pass">New password (optional)</Label>
+          <Input
+            id="c-pass"
+            type="password"
+            autoComplete="new-password"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
+        </div>
+        <Button type="submit" className="rounded-full" disabled={busy}>
+          {busy ? "Saving…" : "Update sign-in details"}
+        </Button>
+      </form>
+    </div>
+  );
+}
+
