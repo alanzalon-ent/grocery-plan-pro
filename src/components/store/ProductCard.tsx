@@ -62,7 +62,10 @@ export function ProductCard({ product, variant = "grid" }: { product: PublicProd
     window.setTimeout(() => setPulses((p) => p.filter((x) => x !== id)), 600);
   };
 
-  const handleDec = () => setQuantity(product.id, Math.max(0, qty - 1));
+  const handleDec = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setQuantity(product.id, qty - 1);
+  };
 
   const price = (
     <span className="flex items-baseline gap-1">
