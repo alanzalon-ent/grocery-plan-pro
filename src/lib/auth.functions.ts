@@ -22,11 +22,11 @@ export const recordFullVerification = createServerFn({ method: "POST" })
       .parse(data ?? {}),
   )
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.rpc("record_full_verification", {
-      p_full_name: data.full_name ?? undefined,
-      p_mobile: data.mobile ?? undefined,
-      p_email: data.email ?? undefined,
-    });
+    const args: { p_full_name?: string; p_mobile?: string; p_email?: string } = {};
+    if (data.full_name) args.p_full_name = data.full_name;
+    if (data.mobile) args.p_mobile = data.mobile;
+    if (data.email) args.p_email = data.email;
+    const { error } = await context.supabase.rpc("record_full_verification", args);
     if (error) {
       console.error("record_full_verification failed", error);
       return { ok: false as const };
