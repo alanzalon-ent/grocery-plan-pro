@@ -98,7 +98,7 @@ function showSystemNotification(n: AppNotification) {
       body: n.body,
       icon: "/favicon.png",
       tag: n.id,
-866: 
+
     });
     sys.onclick = () => {
       window.focus();
