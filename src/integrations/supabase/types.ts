@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      _notif_test_log: {
+        Row: {
+          at: string | null
+          detail: string | null
+          step: string | null
+        }
+        Insert: {
+          at?: string | null
+          detail?: string | null
+          step?: string | null
+        }
+        Update: {
+          at?: string | null
+          detail?: string | null
+          step?: string | null
+        }
+        Relationships: []
+      }
       admin_allowlist: {
         Row: {
           created_at: string
