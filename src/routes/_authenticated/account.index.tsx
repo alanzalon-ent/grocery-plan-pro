@@ -145,15 +145,13 @@ function AccountPage() {
         </div>
 
         <div className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="flex items-center gap-3 px-4 py-3.5 opacity-70">
-            <ShieldCheck className="size-4 shrink-0 text-primary" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">Security</span>
-              <span className="block text-xs text-muted-foreground">
-                Mobile OTP and PIN sign-in — coming soon
-              </span>
-            </span>
-          </div>
+          <Row
+            to="/account/security"
+            icon={ShieldCheck}
+            label="Security"
+            hint="Mobile verification and Quick PIN"
+          />
+
           <div className="flex items-center gap-3 px-4 py-3.5 opacity-70">
             <User className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 flex-1">

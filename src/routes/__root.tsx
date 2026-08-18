@@ -13,6 +13,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CartProvider } from "../lib/cart";
 import { Toaster } from "../components/ui/sonner";
+import { QuickLockGate } from "../components/store/QuickLockGate";
+
 
 function NotFoundComponent() {
   return (
@@ -151,10 +153,13 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <CartProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        <QuickLockGate>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </QuickLockGate>
         <Toaster position="top-center" richColors />
       </CartProvider>
     </QueryClientProvider>
+
   );
 }

@@ -182,6 +182,16 @@ export const placeOrder = createServerFn({ method: "POST" })
       if (message.includes("EMPTY_CART")) {
         return { ok: false as const, error: "Your cart is empty." };
       }
+      if (message.includes("REAUTH_REQUIRED")) {
+        return {
+          ok: false as const,
+          error: "Please verify your mobile number again to keep ordering.",
+        };
+      }
+      if (message.includes("AUTH_REQUIRED")) {
+        return { ok: false as const, error: "Sign in to continue your order." };
+      }
+
       console.error("place_order failed", error);
       return { ok: false as const, error: "We could not place your order. Please try again." };
     }

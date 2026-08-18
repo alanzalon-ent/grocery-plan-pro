@@ -293,6 +293,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          last_full_auth_at: string | null
           mobile: string | null
           updated_at: string
         }
@@ -301,6 +302,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          last_full_auth_at?: string | null
           mobile?: string | null
           updated_at?: string
         }
@@ -309,6 +311,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          last_full_auth_at?: string | null
           mobile?: string | null
           updated_at?: string
         }
@@ -467,6 +470,7 @@ export type Database = {
         Returns: Json
       }
       claim_admin_access: { Args: never; Returns: boolean }
+      full_auth_valid: { Args: { _user_id: string }; Returns: boolean }
       get_catalog: { Args: { p_slug?: string }; Returns: Json }
       get_order_by_token: {
         Args: { p_order_number: string; p_token: string }
@@ -486,6 +490,7 @@ export type Database = {
         Args: { p_mobile: string; p_order_number: string }
         Returns: Json
       }
+      my_auth_status: { Args: never; Returns: Json }
       my_orders: { Args: never; Returns: Json }
       my_store: { Args: never; Returns: Json }
       next_order_number: { Args: never; Returns: string }
@@ -499,6 +504,10 @@ export type Database = {
           p_mobile: string
           p_notes: string
         }
+        Returns: Json
+      }
+      record_full_verification: {
+        Args: { p_email?: string; p_full_name?: string; p_mobile?: string }
         Returns: Json
       }
       sync_admin_roles: { Args: never; Returns: undefined }

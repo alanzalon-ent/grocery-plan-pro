@@ -25,6 +25,7 @@ import { Route as OrderOrderNumberRouteImport } from './routes/order.$orderNumbe
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as AuthenticatedAccountOrdersRouteImport } from './routes/_authenticated/account.orders'
+import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_authenticated/account.security'
 import { Route as AuthenticatedAccountStoreRouteImport } from './routes/_authenticated/account.store'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminDataRouteImport } from './routes/_authenticated/admin.data'
@@ -115,6 +116,12 @@ const AuthenticatedAccountOrdersRoute =
     path: '/account/orders',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAccountSecurityRoute =
+  AuthenticatedAccountSecurityRouteImport.update({
+    id: '/account/security',
+    path: '/account/security',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAccountStoreRoute =
   AuthenticatedAccountStoreRouteImport.update({
     id: '/account/store',
@@ -176,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
+  '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/account/store': typeof AuthenticatedAccountStoreRoute
   '/admin/data': typeof AuthenticatedAdminDataRoute
   '/admin/menu': typeof AuthenticatedAdminMenuRoute
@@ -200,6 +208,7 @@ export interface FileRoutesByTo {
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
+  '/account/security': typeof AuthenticatedAccountSecurityRoute
   '/account/store': typeof AuthenticatedAccountStoreRoute
   '/admin/data': typeof AuthenticatedAdminDataRoute
   '/admin/menu': typeof AuthenticatedAdminMenuRoute
@@ -227,6 +236,7 @@ export interface FileRoutesById {
   '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/product/$slug': typeof ProductSlugRoute
   '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRoute
+  '/_authenticated/account/security': typeof AuthenticatedAccountSecurityRoute
   '/_authenticated/account/store': typeof AuthenticatedAccountStoreRoute
   '/_authenticated/admin/data': typeof AuthenticatedAdminDataRoute
   '/_authenticated/admin/menu': typeof AuthenticatedAdminMenuRoute
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/order/$orderNumber'
     | '/product/$slug'
     | '/account/orders'
+    | '/account/security'
     | '/account/store'
     | '/admin/data'
     | '/admin/menu'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/order/$orderNumber'
     | '/product/$slug'
     | '/account/orders'
+    | '/account/security'
     | '/account/store'
     | '/admin/data'
     | '/admin/menu'
@@ -304,6 +316,7 @@ export interface FileRouteTypes {
     | '/order/$orderNumber'
     | '/product/$slug'
     | '/_authenticated/account/orders'
+    | '/_authenticated/account/security'
     | '/_authenticated/account/store'
     | '/_authenticated/admin/data'
     | '/_authenticated/admin/menu'
@@ -445,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountOrdersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/account/security': {
+      id: '/_authenticated/account/security'
+      path: '/account/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AuthenticatedAccountSecurityRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/account/store': {
       id: '/_authenticated/account/store'
       path: '/account/store'
@@ -530,6 +550,7 @@ const AuthenticatedAdminRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedAccountOrdersRoute: typeof AuthenticatedAccountOrdersRoute
+  AuthenticatedAccountSecurityRoute: typeof AuthenticatedAccountSecurityRoute
   AuthenticatedAccountStoreRoute: typeof AuthenticatedAccountStoreRoute
   AuthenticatedAccountIndexRoute: typeof AuthenticatedAccountIndexRoute
 }
@@ -537,6 +558,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedAccountOrdersRoute: AuthenticatedAccountOrdersRoute,
+  AuthenticatedAccountSecurityRoute: AuthenticatedAccountSecurityRoute,
   AuthenticatedAccountStoreRoute: AuthenticatedAccountStoreRoute,
   AuthenticatedAccountIndexRoute: AuthenticatedAccountIndexRoute,
 }
