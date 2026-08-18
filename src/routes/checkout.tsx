@@ -134,11 +134,13 @@ function Checkout() {
     return (
       <StoreShell storeName={store.settings?.store_name}>
         <div className="mx-auto max-w-lg px-4 py-20 text-center">
-          <h1 className="font-display text-2xl font-700 text-primary">Sign in to reserve your basket</h1>
+          <h1 className="font-display text-2xl font-700 text-primary">
+            Sign in to continue your order.
+          </h1>
           <p className="mt-2 text-muted-foreground">
-            An account keeps your details ready and lets you follow every pickup order. Your basket is
-            saved.
+            We'll text a one-time code to your mobile number. Your basket is saved.
           </p>
+
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <Button asChild className="rounded-full">
               <Link to="/account/auth" search={{ redirect: "/checkout", mode: "signin" }}>
