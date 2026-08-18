@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { getAdminSession } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { StoreLogo } from "@/components/store/StoreShell";
+import { NotificationBell } from "@/components/store/NotificationBell";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
@@ -68,10 +69,13 @@ function AdminLayout() {
             <StoreLogo className="h-9 w-9" />
             <span className="font-display font-700 text-primary">De Silva Mini Mart — Admin</span>
           </Link>
+          <div className="ml-auto">
+            <NotificationBell audience="admin" />
+          </div>
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto gap-2"
+            className="gap-2"
             onClick={async () => {
               await supabase.auth.signOut();
               navigate({ to: "/admin/login" });

@@ -1,6 +1,7 @@
 import type { PublicOrder } from "@/lib/storefront.functions";
 import { formatDateTime, formatPeso, STATUS_LABELS } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
+import { STATUS_MESSAGES } from "@/lib/notifications";
 
 const FLOW = ["pending", "confirmed", "preparing", "ready", "completed"] as const;
 
@@ -28,6 +29,10 @@ export function OrderSummary({ order }: { order: PublicOrder }) {
         </div>
         <OrderStatusBadge status={order.status} />
       </div>
+
+      <p className="mt-4 rounded-xl bg-accent/60 px-3 py-2 text-sm text-foreground">
+        {STATUS_MESSAGES[order.status] ?? STATUS_LABELS[order.status]}
+      </p>
 
       {order.status !== "cancelled" && (
         <ol className="mt-6 grid grid-cols-5 gap-1 text-center text-[11px]">

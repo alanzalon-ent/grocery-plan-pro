@@ -1,0 +1,1 @@
+drop table if exists public._notif_test_log;

@@ -8,6 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getAdminSession } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { NotificationBell } from "@/components/store/NotificationBell";
+
 
 export function StoreLogo({ className = "h-9 w-9" }: { className?: string }) {
   return (
@@ -100,9 +102,11 @@ export function StoreShell({
               {storeName}
             </span>
           </Link>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1">
+            <NotificationBell audience="customer" />
             <AdminShortcut />
           </div>
+
         </div>
       </header>
 

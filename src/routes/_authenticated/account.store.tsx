@@ -148,9 +148,10 @@ function StoreAccountPage() {
                 />
               </div>
               <div>
-                <Label htmlFor="s-address">Store address</Label>
+                <Label htmlFor="s-address">Exact physical store address</Label>
                 <Input
                   id="s-address"
+                  required
                   value={form.store_address ?? ""}
                   onChange={(e) => setForm({ ...form, store_address: e.target.value })}
                   placeholder="Purok 3, Barangay Poblacion"
@@ -160,6 +161,7 @@ function StoreAccountPage() {
                 <Label htmlFor="s-contact">Contact number</Label>
                 <Input
                   id="s-contact"
+                  required
                   inputMode="tel"
                   value={form.contact_number ?? ""}
                   onChange={(e) => setForm({ ...form, contact_number: e.target.value })}
@@ -168,13 +170,33 @@ function StoreAccountPage() {
               </div>
               <div>
                 <Label htmlFor="s-type">Business type</Label>
-                <Input
+                <select
                   id="s-type"
+                  required
+                  className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                   value={form.business_type ?? ""}
                   onChange={(e) => setForm({ ...form, business_type: e.target.value })}
-                  placeholder="Sari-sari store, carinderia, canteen…"
-                />
+                >
+                  <option value="" disabled>
+                    Select business type
+                  </option>
+                  {[
+                    "Sari-sari store",
+                    "Mini mart / grocery",
+                    "Carinderia",
+                    "Canteen",
+                    "Restaurant / food stall",
+                    "Bakery",
+                    "Reseller / distributor",
+                    "Other",
+                  ].map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
               </div>
+
               <div>
                 <Label htmlFor="s-notes">Notes for the mini mart (optional)</Label>
                 <Textarea
