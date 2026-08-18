@@ -33,7 +33,7 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
   const navigate = useNavigate();
   const [open, setOpen] = React.useState(false);
   const [permission, setPermission] = React.useState<string>("unsupported");
-  const { items, unread, markRead } = useNotifications(user?.id, Boolean(user));
+  const { items, markRead } = useNotifications(user?.id, Boolean(user));
 
   React.useEffect(() => setPermission(notificationPermission()), []);
 
@@ -56,7 +56,7 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
   if (!user) return null;
 
   const visible = items.filter((n) => n.audience === audience);
-  const visibleUnread = visible.filter((n) => !n.read_at).length || (audience === "admin" ? 0 : unread && 0);
+  const visibleUnread = visible.filter((n) => !n.read_at).length;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
