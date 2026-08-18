@@ -1,0 +1,143 @@
+import * as React from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Bell, BellRing } from "lucide-react";
+import { toast } from "sonner";
+import { useSession } from "@/lib/use-session";
+import {
+  notificationHref,
+  notificationPermission,
+  requestNotificationPermission,
+  useNotifications,
+  type AppNotification,
+} from "@/lib/notifications";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+
+function relative(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.round(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
+}
+
+export function NotificationBell({ audience }: { audience: "customer" | "admin" }) {
+  const { user } = useSession();
+  const navigate = useNavigate();
+  const [open, setOpen] = React.useState(false);
+  const [permission, setPermission] = React.useState<string>("unsupported");
+  const { items, unread, markRead } = useNotifications(user?.id, Boolean(user));
+
+  React.useEffect(() => setPermission(notificationPermission()), []);
+
+  // In-app toast for every live event (fired once per notification id).
+  React.useEffect(() => {
+    const handler = (event: Event) => {
+      const n = (event as CustomEvent<AppNotification>).detail;
+      toast(`🔔 ${n.title}`, {
+        description: n.body,
+        action: {
+          label: "View",
+          onClick: () => navigate({ to: notificationHref(n) }),
+        },
+      });
+    };
+    window.addEventListener("dsm:notification", handler);
+    return () => window.removeEventListener("dsm:notification", handler);
+  }, [navigate]);
+
+  if (!user) return null;
+
+  const visible = items.filter((n) => n.audience === audience);
+  const visibleUnread = visible.filter((n) => !n.read_at).length || (audience === "admin" ? 0 : unread && 0);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative rounded-full"
+          aria-label={`Notifications${visibleUnread ? ` (${visibleUnread} unread)` : ""}`}
+        >
+          {visibleUnread > 0 ? (
+            <BellRing className="size-5 text-highlight" />
+          ) : (
+            <Bell className="size-5" />
+          )}
+          {visibleUnread > 0 && (
+            <Badge className="absolute -top-0.5 -right-0.5 h-4 min-w-4 justify-center rounded-full bg-highlight px-1 text-[10px] leading-none text-highlight-foreground">
+              {visibleUnread}
+            </Badge>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[min(22rem,90vw)] p-0">
+        <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+          <p className="font-display text-sm font-700">Notifications</p>
+          {visibleUnread > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto h-7 rounded-full text-xs"
+              onClick={() => void markRead(visible.filter((n) => !n.read_at).map((n) => n.id))}
+            >
+              Mark all read
+            </Button>
+          )}
+        </div>
+
+        {permission === "default" && (
+          <button
+            className="w-full border-b border-border bg-accent/50 px-4 py-2 text-left text-xs text-muted-foreground"
+            onClick={async () => {
+              const result = await requestNotificationPermission();
+              setPermission(String(result));
+            }}
+          >
+            Turn on device notifications for order updates →
+          </button>
+        )}
+
+        <ul className="max-h-[60vh] divide-y divide-border overflow-y-auto">
+          {visible.length === 0 && (
+            <li className="px-4 py-8 text-center text-sm text-muted-foreground">
+              No notifications yet.
+            </li>
+          )}
+          {visible.map((n) => (
+            <li key={n.id}>
+              <button
+                className={`block w-full px-4 py-3 text-left transition-colors hover:bg-accent/60 ${
+                  n.read_at ? "" : "bg-highlight/10"
+                }`}
+                onClick={() => {
+                  void markRead([n.id]);
+                  setOpen(false);
+                  navigate({ to: notificationHref(n) });
+                }}
+              >
+                <p className="text-sm font-medium">
+                  {n.kind === "order_status" ? "" : "🔔 "}
+                  {n.title}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
+                <p className="mt-1 text-[10px] text-muted-foreground">
+                  {n.order_number ? `${n.order_number} · ` : ""}
+                  {relative(n.created_at)}
+                </p>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
