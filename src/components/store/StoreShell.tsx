@@ -8,6 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getAdminSession } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { NotificationBell } from "@/components/store/NotificationBell";
+
 
 export function StoreLogo({ className = "h-9 w-9" }: { className?: string }) {
   return (
