@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ChevronRight, LogOut, ShieldCheck, Store, Tag, User } from "lucide-react";
 import { getMyProfile, updateMyProfile } from "@/lib/account.functions";
 import { getMyStore } from "@/lib/store-account.functions";
-import { supabase } from "@/integrations/supabase/client";
+import { signOutEverything } from "@/lib/sign-out";
 import { StoreShell } from "@/components/store/StoreShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,10 +82,8 @@ function AccountPage() {
   });
 
   const signOut = async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/", replace: true });
+    await signOutEverything(queryClient);
+    navigate({ to: "/login", search: { redirect: "", mode: "signin" }, replace: true });
   };
 
   return (

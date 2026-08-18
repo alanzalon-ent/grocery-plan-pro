@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { KeyRound, LogOut, ShieldCheck, Smartphone } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { signOutEverything } from "@/lib/sign-out";
 import { getAuthStatus } from "@/lib/auth.functions";
 import { formatPhMobile } from "@/lib/phone";
 import { clearPin, isPinEnabled, isValidPinFormat, setPin } from "@/lib/pin";
@@ -82,11 +82,8 @@ function SecurityPage() {
   };
 
   const signOut = async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    clearPin();
-    await supabase.auth.signOut();
-    navigate({ to: "/", replace: true });
+    await signOutEverything(queryClient);
+    navigate({ to: "/login", search: { redirect: "", mode: "signin" }, replace: true });
   };
 
   return (

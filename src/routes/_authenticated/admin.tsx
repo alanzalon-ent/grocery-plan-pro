@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-rout
 import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { getAdminSession } from "@/lib/admin.functions";
-import { supabase } from "@/integrations/supabase/client";
+import { signOutEverything } from "@/lib/sign-out";
 import { StoreLogo } from "@/components/store/StoreShell";
 import { NotificationBell } from "@/components/store/NotificationBell";
 import { Button } from "@/components/ui/button";
@@ -50,8 +50,8 @@ function AdminLayout() {
           <Button
             className="mt-6 rounded-full"
             onClick={async () => {
-              await supabase.auth.signOut();
-              navigate({ to: "/login", search: { redirect: "", mode: "signin" } });
+              await signOutEverything();
+              navigate({ to: "/login", search: { redirect: "", mode: "signin" }, replace: true });
             }}
           >
             Sign out
@@ -77,8 +77,8 @@ function AdminLayout() {
             size="sm"
             className="gap-2"
             onClick={async () => {
-              await supabase.auth.signOut();
-              navigate({ to: "/login", search: { redirect: "", mode: "signin" } });
+              await signOutEverything();
+              navigate({ to: "/login", search: { redirect: "", mode: "signin" }, replace: true });
             }}
           >
             <LogOut className="size-4" /> Sign out
