@@ -45,7 +45,8 @@ export function ProductCard({ product, variant = "grid" }: { product: PublicProd
   const [pulses, setPulses] = React.useState<number[]>([]);
   const seq = React.useRef(0);
 
-  const handleAdd = () => {
+  const handleAdd = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
     add(
       {
         product_id: product.id,
