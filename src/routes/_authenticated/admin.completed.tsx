@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/admin/completed")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: CompletedOrders;
+  component: CompletedOrders,
 });
 
 type OrderRow = {
