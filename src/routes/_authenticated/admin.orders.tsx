@@ -14,6 +14,9 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { ReceiptPreview } from "@/components/store/ReceiptPreview";
+import { usePrinterSettings, printOrderById } from "@/lib/use-printer";
+import { buildOrderReceipt } from "@/lib/receipt";
 import {
   Select,
   SelectContent,
@@ -194,8 +197,27 @@ function OrderDetailDialog({ id, onClose }: { id: string | null; onClose: () => 
     queryFn: () => getOrderDetail({ data: { id: id! } }),
     enabled: Boolean(id),
   });
+  const { settings } = usePrinterSettings();
+  const [preview, setPreview] = React.useState(false);
+  const [printing, setPrinting] = React.useState(false);
 
   const order = data?.order;
+  const isDone = order ? ["completed", "cancelled"].includes(order.status) : false;
+
+  const doPrint = async () => {
+    if (!id) return;
+    setPrinting(true);
+    const result = await printOrderById(id, settings, { logKey: `manual:${id}` });
+    setPrinting(false);
+    if (result.ok) {
+      toast.success("Receipt sent to the printer");
+      return;
+    }
+    toast.error("Printing failed. The order is unchanged.", {
+      description: result.error,
+      action: { label: "Retry print", onClick: () => void doPrint() },
+    });
+  };
 
   return (
     <Dialog open={Boolean(id)} onOpenChange={(open) => !open && onClose()}>
@@ -249,6 +271,26 @@ function OrderDetailDialog({ id, onClose }: { id: string | null; onClose: () => 
               <span>Total</span>
               <span>{formatPeso(order.total_cents)}</span>
             </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" className="rounded-full" disabled={printing} onClick={doPrint}>
+                {isDone ? "Reprint" : "Print order"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                onClick={() => setPreview((v) => !v)}
+              >
+                {preview ? "Hide preview" : "Print preview"}
+              </Button>
+            </div>
+            {preview && (
+              <ReceiptPreview
+                text={buildOrderReceipt(order as any, (data?.items ?? []) as any, settings)}
+                paper={settings.paper}
+              />
+            )}
 
             <div>
               <h3 className="text-sm font-medium">Status history</h3>

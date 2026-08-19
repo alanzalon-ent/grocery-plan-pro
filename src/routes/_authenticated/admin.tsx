@@ -1,7 +1,8 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
-import { getAdminSession } from "@/lib/admin.functions";
+import { getAdminSession, listOrders } from "@/lib/admin.functions";
+import { useAutoPrint } from "@/lib/use-printer";
 import { signOutEverything } from "@/lib/sign-out";
 import { StoreLogo } from "@/components/store/StoreShell";
 import { NotificationBell } from "@/components/store/NotificationBell";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 const NAV = [
   { to: "/admin", label: "Orders", exact: true },
   { to: "/admin/orders", label: "All orders", exact: false },
+  { to: "/admin/printer", label: "Printer", exact: false },
   { to: "/admin/menu", label: "Menu", exact: false },
 ] as const;
 
@@ -34,6 +36,15 @@ function AdminLayout() {
     queryFn: () => getAdminSession(),
     retry: false,
   });
+
+  // Auto print runs from the admin shell so it works on every admin screen.
+  const { data: orderData } = useQuery({
+    queryKey: ["admin-orders"],
+    queryFn: () => listOrders(),
+    enabled: Boolean(data?.isAdmin),
+    refetchInterval: 30000,
+  });
+  useAutoPrint(orderData?.orders as Array<{ id: string; status: string }> | undefined);
 
   if (isLoading) {
     return <div className="p-10 text-sm text-muted-foreground">Checking your access…</div>;
