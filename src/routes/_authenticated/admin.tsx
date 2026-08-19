@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 
 const NAV = [
   { to: "/admin", label: "Orders", exact: true },
-  { to: "/admin/orders", label: "All orders", exact: false },
   { to: "/admin/printer", label: "Printer", exact: false },
   { to: "/admin/menu", label: "Menu", exact: false },
 ] as const;

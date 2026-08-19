@@ -111,7 +111,7 @@ function showSystemNotification(n: AppNotification) {
 
 export function notificationHref(n: AppNotification): string {
   if (n.kind === "sakada_application") return "/admin/stores";
-  if (n.audience === "admin") return "/admin/orders";
+  if (n.audience === "admin") return n.order_id ? `/admin/order/${n.order_id}` : "/admin";
   return "/account/orders";
 }
 

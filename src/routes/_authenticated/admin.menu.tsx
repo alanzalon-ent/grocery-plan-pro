@@ -58,7 +58,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { label: "Printer settings", to: "/admin/printer" },
       { label: "Auto print", to: "/admin/printer" },
       { label: "Test print", to: "/admin/printer" },
-      { label: "Reprint", to: "/admin/orders", hint: "Open an order to reprint" },
+      { label: "Reprint", to: "/admin/completed", hint: "Open a completed order to reprint" },
     ],
   },
 ];

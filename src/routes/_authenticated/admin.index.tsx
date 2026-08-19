@@ -22,7 +22,7 @@ type OrderRow = {
   store_name_snapshot?: string | null;
 };
 
-function OrderCard({ order, prominent }: { order: OrderRow; prominent?: boolean }) {
+function OrderCard({ order, prominent }: { order: OrderRow; prominent?: boolean | undefined }) {
   const isSakada = (order.pricing_mode ?? "regular").toLowerCase() === "sakada";
   return (
     <div
@@ -72,7 +72,7 @@ function Section({
   count: number;
   empty: string;
   orders: OrderRow[];
-  prominent?: boolean;
+  prominent?: boolean | undefined;
 }) {
   return (
     <section>
