@@ -30,7 +30,6 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminCompletedRouteImport } from './routes/_authenticated/admin.completed'
 import { Route as AuthenticatedAdminDataRouteImport } from './routes/_authenticated/admin.data'
 import { Route as AuthenticatedAdminMenuRouteImport } from './routes/_authenticated/admin.menu'
-import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
 import { Route as AuthenticatedAdminPrinterRouteImport } from './routes/_authenticated/admin.printer'
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin.products'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
@@ -146,12 +145,6 @@ const AuthenticatedAdminMenuRoute = AuthenticatedAdminMenuRouteImport.update({
   path: '/menu',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
-const AuthenticatedAdminOrdersRoute =
-  AuthenticatedAdminOrdersRouteImport.update({
-    id: '/orders',
-    path: '/orders',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAdminPrinterRoute =
   AuthenticatedAdminPrinterRouteImport.update({
     id: '/printer',
@@ -202,7 +195,6 @@ export interface FileRoutesByFullPath {
   '/admin/completed': typeof AuthenticatedAdminCompletedRoute
   '/admin/data': typeof AuthenticatedAdminDataRoute
   '/admin/menu': typeof AuthenticatedAdminMenuRoute
-  '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/printer': typeof AuthenticatedAdminPrinterRoute
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -229,7 +221,6 @@ export interface FileRoutesByTo {
   '/admin/completed': typeof AuthenticatedAdminCompletedRoute
   '/admin/data': typeof AuthenticatedAdminDataRoute
   '/admin/menu': typeof AuthenticatedAdminMenuRoute
-  '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/printer': typeof AuthenticatedAdminPrinterRoute
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -259,7 +250,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/completed': typeof AuthenticatedAdminCompletedRoute
   '/_authenticated/admin/data': typeof AuthenticatedAdminDataRoute
   '/_authenticated/admin/menu': typeof AuthenticatedAdminMenuRoute
-  '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/_authenticated/admin/printer': typeof AuthenticatedAdminPrinterRoute
   '/_authenticated/admin/products': typeof AuthenticatedAdminProductsRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
@@ -289,7 +279,6 @@ export interface FileRouteTypes {
     | '/admin/completed'
     | '/admin/data'
     | '/admin/menu'
-    | '/admin/orders'
     | '/admin/printer'
     | '/admin/products'
     | '/admin/settings'
@@ -316,7 +305,6 @@ export interface FileRouteTypes {
     | '/admin/completed'
     | '/admin/data'
     | '/admin/menu'
-    | '/admin/orders'
     | '/admin/printer'
     | '/admin/products'
     | '/admin/settings'
@@ -345,7 +333,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/completed'
     | '/_authenticated/admin/data'
     | '/_authenticated/admin/menu'
-    | '/_authenticated/admin/orders'
     | '/_authenticated/admin/printer'
     | '/_authenticated/admin/products'
     | '/_authenticated/admin/settings'
@@ -519,13 +506,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminMenuRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/orders': {
-      id: '/_authenticated/admin/orders'
-      path: '/orders'
-      fullPath: '/admin/orders'
-      preLoaderRoute: typeof AuthenticatedAdminOrdersRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/printer': {
       id: '/_authenticated/admin/printer'
       path: '/printer'
@@ -568,7 +548,6 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminCompletedRoute: typeof AuthenticatedAdminCompletedRoute
   AuthenticatedAdminDataRoute: typeof AuthenticatedAdminDataRoute
   AuthenticatedAdminMenuRoute: typeof AuthenticatedAdminMenuRoute
-  AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
   AuthenticatedAdminPrinterRoute: typeof AuthenticatedAdminPrinterRoute
   AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
@@ -581,7 +560,6 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminCompletedRoute: AuthenticatedAdminCompletedRoute,
   AuthenticatedAdminDataRoute: AuthenticatedAdminDataRoute,
   AuthenticatedAdminMenuRoute: AuthenticatedAdminMenuRoute,
-  AuthenticatedAdminOrdersRoute: AuthenticatedAdminOrdersRoute,
   AuthenticatedAdminPrinterRoute: AuthenticatedAdminPrinterRoute,
   AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
