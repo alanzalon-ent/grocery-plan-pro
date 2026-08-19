@@ -159,6 +159,11 @@ export type AdminProduct = {
   sakada_price_cents: number | null;
   image_url: string | null;
   is_active: boolean;
+  product_code: string | null;
+  barcode: string | null;
+  stock_qty: number | null;
+  unit: string | null;
+  description: string | null;
 };
 
 export const listCatalog = createServerFn({ method: "GET" })
