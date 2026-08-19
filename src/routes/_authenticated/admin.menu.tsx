@@ -55,10 +55,10 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Printer",
     items: [
-      { label: "Printer settings", hint: "Coming soon", soon: true },
-      { label: "Auto print", hint: "Coming soon", soon: true },
-      { label: "Test print", hint: "Coming soon", soon: true },
-      { label: "Reprint", hint: "Coming soon", soon: true },
+      { label: "Printer settings", to: "/admin/printer" },
+      { label: "Auto print", to: "/admin/printer" },
+      { label: "Test print", to: "/admin/printer" },
+      { label: "Reprint", to: "/admin/orders", hint: "Open an order to reprint" },
     ],
   },
 ];

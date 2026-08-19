@@ -20,6 +20,7 @@ type OrderRow = {
   status: string;
   created_at: string;
   notes?: string | null;
+  pricing_mode?: string | null;
 };
 
 /** Merchant workflow: pending -> confirmed(accept) -> preparing -> ready -> completed. */
@@ -92,7 +93,7 @@ function OrderCard({ order, prominent }: { order: OrderRow; prominent?: boolean 
             {formatPeso(order.total_cents)}
           </p>
           <Badge variant="outline" className="mt-1 text-[10px]">
-            Regular
+            {(order.pricing_mode ?? "regular").toLowerCase() === "sakada" ? "SAKADA" : "Regular"}
           </Badge>
         </div>
       </div>

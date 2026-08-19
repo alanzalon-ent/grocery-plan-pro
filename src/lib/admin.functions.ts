@@ -36,7 +36,7 @@ export const getDashboard = createServerFn({ method: "GET" })
     const [orders, products] = await Promise.all([
       supabase
         .from("orders")
-        .select("id, order_number, customer_name, mobile, total_cents, status, created_at")
+        .select("id, order_number, customer_name, mobile, total_cents, status, pricing_mode, store_name_snapshot, created_at")
         .order("created_at", { ascending: false })
         .limit(200),
       supabase.from("products").select("id, is_active"),
@@ -68,7 +68,7 @@ export const listOrders = createServerFn({ method: "GET" })
     const { data } = await context.supabase
       .from("orders")
       .select(
-        "id, order_number, customer_name, mobile, email, notes, total_cents, status, fulfillment_method, created_at",
+        "id, order_number, customer_name, mobile, email, notes, total_cents, status, fulfillment_method, pricing_mode, store_name_snapshot, created_at",
       )
       .order("created_at", { ascending: false })
       .limit(500);
@@ -84,7 +84,7 @@ export const getOrderDetail = createServerFn({ method: "POST" })
       context.supabase
         .from("orders")
         .select(
-          "id, order_number, customer_name, mobile, email, notes, subtotal_cents, total_cents, status, fulfillment_method, created_at, cancelled_at",
+          "id, order_number, customer_name, mobile, email, notes, subtotal_cents, total_cents, status, fulfillment_method, pricing_mode, store_name_snapshot, created_at, cancelled_at",
         )
         .eq("id", data.id)
         .maybeSingle(),
