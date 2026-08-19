@@ -159,6 +159,11 @@ export type AdminProduct = {
   sakada_price_cents: number | null;
   image_url: string | null;
   is_active: boolean;
+  product_code: string | null;
+  barcode: string | null;
+  stock_qty: number | null;
+  unit: string | null;
+  description: string | null;
 };
 
 export const listCatalog = createServerFn({ method: "GET" })
@@ -375,19 +380,28 @@ export const saveSettings = createServerFn({ method: "POST" })
 
 const importRowSchema = z.object({
   row: z.number().int(),
-  id: z.string().uuid().optional(),
-  name: z.string().trim().min(1),
-  category: z.string().trim().optional().default(""),
+  product_code: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(1).max(120),
   price: z.number().min(0),
   sakada_price: z.number().min(0).nullable().optional(),
-  image_url: z.string().trim().optional().default(""),
-  active: z.boolean(),
+  barcode: z.string().trim().max(60).optional().default(""),
+  category: z.string().trim().max(80).optional().default(""),
+  stock: z.number().int().nullable().optional(),
+  unit: z.string().trim().max(30).optional().default(""),
+  image_url: z.string().trim().max(500).optional().default(""),
+  description: z.string().trim().max(500).optional().default(""),
 });
 
 export const importProducts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { rows: z.infer<typeof importRowSchema>[] }) =>
-    z.object({ rows: z.array(importRowSchema).min(1).max(2000) }).parse(data),
+  .inputValidator(
+    (data: { rows: z.infer<typeof importRowSchema>[]; existing: "update" | "skip" }) =>
+      z
+        .object({
+          rows: z.array(importRowSchema).min(1).max(5000),
+          existing: z.enum(["update", "skip"]).default("update"),
+        })
+        .parse(data),
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);
@@ -399,15 +413,14 @@ export const importProducts = createServerFn({ method: "POST" })
     );
 
     const { data: allProducts } = await supabase.rpc("admin_list_products");
-    const byId = new Map<string, string>();
-    const byName = new Map<string, string>();
+    const byCode = new Map<string, string>();
     for (const p of ((allProducts ?? []) as unknown as AdminProduct[])) {
-      byId.set(p.id, p.id);
-      byName.set(p.name.trim().toLowerCase(), p.id);
+      if (p.product_code) byCode.set(p.product_code.trim().toLowerCase(), p.id);
     }
 
     let imported = 0;
     let updated = 0;
+    let skipped = 0;
     const failed: Array<{ row: number; message: string }> = [];
 
     for (const row of data.rows) {
@@ -438,14 +451,21 @@ export const importProducts = createServerFn({ method: "POST" })
             ? null
             : Math.round(row.sakada_price * 100),
         image_url: row.image_url || null,
-        is_active: row.active,
+        product_code: row.product_code,
+        barcode: row.barcode || null,
+        stock_qty: row.stock === undefined ? null : row.stock,
+        unit: row.unit || null,
+        description: row.description || null,
         updated_at: new Date().toISOString(),
       };
 
-      const existingId =
-        (row.id ? byId.get(row.id) : undefined) ?? byName.get(row.name.trim().toLowerCase());
+      const existingId = byCode.get(row.product_code.trim().toLowerCase());
 
       if (existingId) {
+        if (data.existing === "skip") {
+          skipped += 1;
+          continue;
+        }
         const { error } = await supabase.from("products").update(payload).eq("id", existingId);
         if (error) {
           failed.push({ row: row.row, message: error.message });
@@ -456,19 +476,19 @@ export const importProducts = createServerFn({ method: "POST" })
         const slug = `${slugify(row.name)}-${Date.now().toString(36)}`.slice(0, 70);
         const { data: created, error } = await supabase
           .from("products")
-          .insert({ ...payload, slug })
+          .insert({ ...payload, slug, is_active: true })
           .select("id")
           .maybeSingle();
         if (error || !created) {
           failed.push({ row: row.row, message: error?.message ?? "Insert failed" });
           continue;
         }
-        byName.set(row.name.trim().toLowerCase(), created.id);
+        byCode.set(row.product_code.trim().toLowerCase(), created.id);
         imported += 1;
       }
     }
 
-    return { imported, updated, failed };
+    return { imported, updated, skipped, failed };
   });
 
 

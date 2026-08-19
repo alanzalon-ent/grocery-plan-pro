@@ -1,5 +1,5 @@
 import * as React from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { deleteCategory, listCatalog, saveCategory, saveProduct } from "@/lib/admin.functions";
@@ -101,7 +101,15 @@ function AdminProducts() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-700 text-primary">Catalog</h1>
-        <Button onClick={() => setForm({ ...EMPTY })}>Add product</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/admin/data">Export to Excel</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to="/admin/data">Import from Excel</Link>
+          </Button>
+          <Button onClick={() => setForm({ ...EMPTY })}>Add product</Button>
+        </div>
       </div>
 
       <Tabs defaultValue="products" className="mt-6">

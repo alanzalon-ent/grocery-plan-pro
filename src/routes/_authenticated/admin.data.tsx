@@ -2,212 +2,326 @@ import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { importProducts, listCatalog, listOrders } from "@/lib/admin.functions";
-import { formatDateTime } from "@/lib/format";
+import * as XLSX from "xlsx";
+import { importProducts, listCatalog } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin/data")({
   component: AdminData,
+  head: () => ({
+    meta: [
+      { title: "Excel Import & Export | De Silva Mini Mart" },
+      {
+        name: "description",
+        content:
+          "Export the De Silva Mini Mart product list to Excel and import updated .xlsx files with validation and preview.",
+      },
+    ],
+  }),
 });
 
-const PRODUCT_HEADERS = ["name", "category", "price", "sakada_price", "image_url", "active"];
-const BACKUP_HEADERS = ["id", ...PRODUCT_HEADERS];
+const HEADERS = [
+  "Product ID",
+  "Product Name",
+  "Price",
+  "SAKADA Price",
+  "Barcode",
+  "Category",
+  "Stock",
+  "Unit",
+  "Image URL",
+  "Description",
+] as const;
 
+const REQUIRED = ["Product ID", "Product Name", "Price"] as const;
 
-function toCsv(headers: string[], rows: (string | number)[][]) {
-  const escape = (value: string | number) => {
-    const text = String(value ?? "");
-    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  const lines = [headers.join(","), ...rows.map((row) => row.map(escape).join(","))];
-  return "\uFEFF" + lines.join("\r\n") + "\r\n";
+type ParsedRow = {
+  row: number;
+  product_code: string;
+  name: string;
+  price: number;
+  sakada_price: number | null;
+  barcode: string;
+  category: string;
+  stock: number | null;
+  unit: string;
+  image_url: string;
+  description: string;
+};
+
+type Preview = {
+  fileName: string;
+  valid: ParsedRow[];
+  errors: Array<{ row: number; message: string }>;
+  newCount: number;
+  existingCount: number;
+};
+
+function writeSheet(rows: Record<string, unknown>[], filename: string) {
+  const sheet = XLSX.utils.json_to_sheet(rows, { header: [...HEADERS] });
+  sheet["!cols"] = HEADERS.map((h) => ({ wch: Math.max(12, h.length + 4) }));
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, "Products");
+  XLSX.writeFile(book, filename);
 }
 
-function download(filename: string, content: string) {
-  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
+function num(value: unknown): number | null {
+  if (value === null || value === undefined || String(value).trim() === "") return null;
+  const parsed = Number(String(value).replace(/[₱,\s]/g, ""));
+  return Number.isFinite(parsed) ? parsed : NaN;
 }
 
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  const src = text.replace(/^\uFEFF/, "");
-
-  for (let i = 0; i < src.length; i += 1) {
-    const char = src[i];
-    if (quoted) {
-      if (char === '"') {
-        if (src[i + 1] === '"') {
-          field += '"';
-          i += 1;
-        } else quoted = false;
-      } else field += char;
-      continue;
-    }
-    if (char === '"') quoted = true;
-    else if (char === ",") {
-      row.push(field);
-      field = "";
-    } else if (char === "\n") {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-    } else if (char !== "\r") field += char;
-  }
-  if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows.filter((r) => r.some((cell) => cell.trim() !== ""));
+function text(value: unknown): string {
+  return value === null || value === undefined ? "" : String(value).trim();
 }
 
 function AdminData() {
   const queryClient = useQueryClient();
   const catalog = useQuery({ queryKey: ["admin-catalog"], queryFn: () => listCatalog() });
-  const orders = useQuery({ queryKey: ["admin-orders"], queryFn: () => listOrders() });
+  const [preview, setPreview] = React.useState<Preview | null>(null);
+  const [existingMode, setExistingMode] = React.useState<"update" | "skip">("update");
   const [result, setResult] = React.useState<{
     imported: number;
     updated: number;
+    skipped: number;
     failed: Array<{ row: number; message: string }>;
   } | null>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
 
+  const products = catalog.data?.products ?? [];
+  const categories = catalog.data?.categories ?? [];
+  const categoryName = (id: string | null) =>
+    categories.find((c: any) => c.id === id)?.name ?? "";
+
   const runImport = useMutation({
-    mutationFn: (rows: any[]) => importProducts({ data: { rows } }),
+    mutationFn: (rows: ParsedRow[]) =>
+      importProducts({ data: { rows, existing: existingMode } }),
     onSuccess: (data) => {
       setResult(data);
-      toast.success(`${data.imported} added, ${data.updated} updated`);
+      setPreview(null);
+      toast.success(`${data.imported} added, ${data.updated} updated, ${data.skipped} skipped`);
       void queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
       void queryClient.invalidateQueries({ queryKey: ["storefront"] });
     },
-    onError: () => toast.error("Import failed. Check the file format."),
+    onError: () => toast.error("Import failed. Please try again."),
   });
 
-  const productRow = (p: any) => [
-    p.name,
-    (catalog.data?.categories ?? []).find((c: any) => c.id === p.category_id)?.name ?? "",
-    (p.price_cents / 100).toFixed(2),
-    p.sakada_price_cents == null ? "" : (p.sakada_price_cents / 100).toFixed(2),
-    p.image_url ?? "",
-    p.is_active ? "TRUE" : "FALSE",
-  ];
-
   const exportProducts = () => {
-    const rows = (catalog.data?.products ?? []).map(productRow);
-    download(`desilva-products-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(PRODUCT_HEADERS, rows));
+    const rows = products.map((p: any) => ({
+      "Product ID": p.product_code ?? "",
+      "Product Name": p.name,
+      Price: p.price_cents / 100,
+      "SAKADA Price": p.sakada_price_cents == null ? "" : p.sakada_price_cents / 100,
+      Barcode: p.barcode ?? "",
+      Category: categoryName(p.category_id),
+      Stock: p.stock_qty ?? "",
+      Unit: p.unit ?? "",
+      "Image URL": p.image_url ?? "",
+      Description: p.description ?? "",
+    }));
+    writeSheet(rows, `desilva-products-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
-  const exportBackup = () => {
-    const rows = (catalog.data?.products ?? []).map((p: any) => [p.id, ...productRow(p)]);
-    download(`desilva-products-backup-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(BACKUP_HEADERS, rows));
-  };
-
-
-  const exportOrders = () => {
-    const rows = (orders.data?.orders ?? []).map((o: any) => [
-      o.order_number,
-      o.customer_name,
-      o.mobile,
-      o.status,
-      (o.total_cents / 100).toFixed(2),
-      formatDateTime(o.created_at),
-    ]);
-    download(
-      `desilva-orders-${new Date().toISOString().slice(0, 10)}.csv`,
-      toCsv(["order_number", "customer_name", "mobile", "status", "total", "placed_at"], rows),
+  const downloadTemplate = () => {
+    writeSheet(
+      [
+        {
+          "Product ID": "P-1001",
+          "Product Name": "Sample Rice 5kg",
+          Price: 320,
+          "SAKADA Price": 298,
+          Barcode: "4800012345678",
+          Category: "Rice & Grains",
+          Stock: 25,
+          Unit: "sack",
+          "Image URL": "https://example.com/rice.jpg",
+          Description: "Premium white rice, 5 kilos",
+        },
+        {
+          "Product ID": "P-1002",
+          "Product Name": "Sample Cooking Oil 1L",
+          Price: 145,
+          "SAKADA Price": "",
+          Barcode: "",
+          Category: "Pantry",
+          Stock: 40,
+          Unit: "bottle",
+          "Image URL": "",
+          Description: "",
+        },
+      ],
+      "desilva-product-template.xlsx",
     );
   };
 
   const handleFile = async (file: File) => {
-    const text = await file.text();
-    const table = parseCsv(text);
+    setResult(null);
+    if (!file.name.toLowerCase().endsWith(".xlsx")) {
+      toast.error("Only Excel (.xlsx) files are supported.");
+      return;
+    }
+    let table: any[][];
+    try {
+      const book = XLSX.read(await file.arrayBuffer(), { type: "array" });
+      const sheetName = book.SheetNames[0];
+      const sheet = sheetName ? book.Sheets[sheetName] : undefined;
+      if (!sheet) {
+        toast.error("That Excel file has no sheets.");
+        return;
+      }
+      table = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1, blankrows: false, raw: true });
+    } catch {
+      toast.error("Only Excel (.xlsx) files are supported.");
+      return;
+    }
+
     if (table.length < 2) {
       toast.error("That file has no data rows.");
       return;
     }
-    const header = table[0]!.map((h) => h.trim().toLowerCase());
-    const index = (key: string) => header.indexOf(key);
-    const required = ["name", "price"];
-    const missing = required.filter((key) => index(key) === -1);
+
+    const header = (table[0] ?? []).map((h) => text(h).toLowerCase());
+    const missing = REQUIRED.filter((key) => !header.includes(key.toLowerCase()));
     if (missing.length) {
-      toast.error(`Missing column(s): ${missing.join(", ")}`);
+      toast.error(`Missing required column(s): ${missing.join(", ")}`);
       return;
     }
-    const get = (row: string[], key: string) => (index(key) === -1 ? "" : (row[index(key)] ?? "").trim());
+    const cell = (row: any[], key: string) => {
+      const idx = header.indexOf(key.toLowerCase());
+      return idx === -1 ? "" : row[idx];
+    };
 
-    const rows = table.slice(1).map((row, i) => {
-      const id = get(row, "id");
-      const sakada = get(row, "sakada_price");
-      return {
-        row: i + 2,
-        ...(id ? { id } : {}),
-        name: get(row, "name"),
-        category: get(row, "category"),
-        price: Number(get(row, "price") || 0),
-        sakada_price: sakada === "" ? null : Number(sakada),
-        image_url: get(row, "image_url"),
-        active: !["false", "0", "no"].includes(get(row, "active").toLowerCase()),
-      };
+    const existingCodes = new Set(
+      products
+        .map((p: any) => (p.product_code ?? "").trim().toLowerCase())
+        .filter((c: string) => c !== ""),
+    );
+
+    const valid: ParsedRow[] = [];
+    const errors: Array<{ row: number; message: string }> = [];
+    const seen = new Set<string>();
+    let newCount = 0;
+    let existingCount = 0;
+
+    table.slice(1).forEach((raw, i) => {
+      const rowNumber = i + 2;
+      const code = text(cell(raw, "Product ID"));
+      const name = text(cell(raw, "Product Name"));
+      const price = num(cell(raw, "Price"));
+      const sakada = num(cell(raw, "SAKADA Price"));
+      const stock = num(cell(raw, "Stock"));
+      const problems: string[] = [];
+
+      if (!code) problems.push("Product ID is required");
+      else if (seen.has(code.toLowerCase())) problems.push(`Duplicate Product ID "${code}" in file`);
+      if (!name) problems.push("Product Name is required");
+      if (price === null) problems.push("Price is required");
+      else if (Number.isNaN(price) || price < 0) problems.push("Price must be a valid number");
+      if (sakada !== null && (Number.isNaN(sakada) || sakada < 0))
+        problems.push("SAKADA Price must be a valid number");
+      if (stock !== null && (Number.isNaN(stock) || stock < 0))
+        problems.push("Stock must be a valid number");
+
+      if (problems.length) {
+        errors.push({ row: rowNumber, message: problems.join("; ") });
+        return;
+      }
+
+      seen.add(code.toLowerCase());
+      if (existingCodes.has(code.toLowerCase())) existingCount += 1;
+      else newCount += 1;
+
+      valid.push({
+        row: rowNumber,
+        product_code: code,
+        name,
+        price: price as number,
+        sakada_price: sakada,
+        barcode: text(cell(raw, "Barcode")),
+        category: text(cell(raw, "Category")),
+        stock: stock === null ? null : Math.round(stock),
+        unit: text(cell(raw, "Unit")),
+        image_url: text(cell(raw, "Image URL")),
+        description: text(cell(raw, "Description")),
+      });
     });
 
-
-    runImport.mutate(rows);
+    setPreview({ fileName: file.name, valid, errors, newCount, existingCount });
   };
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="text-2xl font-700 text-primary">Import & export</h1>
+    <div className="max-w-3xl pb-16">
+      <h1 className="text-2xl font-700 text-primary">Excel import &amp; export</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Spreadsheet files are UTF-8 with BOM so they open cleanly in Excel, and can be used to sync
-        with your POS by hand.
+        Excel only. Export the product list, edit it in Excel, then import the same file back.
       </p>
 
       <section className="mt-6 rounded-2xl border border-border bg-card p-5">
         <h2 className="text-lg">Export</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {products.length} product(s) in the catalog.
+        </p>
         <div className="mt-3 flex flex-wrap gap-3">
-          <Button variant="outline" onClick={exportProducts}>
-            Download products CSV
+          <Button onClick={exportProducts} disabled={catalog.isLoading}>
+            Export to Excel
           </Button>
-          <Button variant="outline" onClick={exportOrders}>
-            Download orders CSV
-          </Button>
-          <Button variant="outline" onClick={exportBackup}>
-            Internal backup (with Product ID)
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => download("desilva-product-template.csv", toCsv(PRODUCT_HEADERS, []))}
-          >
-            Blank import template
+          <Button variant="outline" onClick={downloadTemplate}>
+            Download Excel template
           </Button>
         </div>
       </section>
 
       <section className="mt-5 rounded-2xl border border-border bg-card p-5">
-        <h2 className="text-lg">Import products</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Rows are matched on Product ID when present, otherwise on product name. Required columns:
-          name, price. Optional: category, sakada_price, image_url, active.
-        </p>
+        <h2 className="text-lg">Import from Excel</h2>
 
-        <div className="mt-4">
-          <Label htmlFor="csv-file" className="sr-only">
-            CSV file
+        <div className="mt-3 rounded-xl bg-accent/40 p-4 text-sm">
+          <p className="font-medium">Excel import instructions</p>
+          <p className="mt-1 text-muted-foreground">
+            Upload a <strong>.xlsx</strong> file. The first sheet is read and the first row must be
+            the column headers.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div>
+              <p className="font-medium">Required columns</p>
+              <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+                <li>Product ID</li>
+                <li>Product Name</li>
+                <li>Price</li>
+              </ul>
+            </div>
+            <div>
+              <p className="font-medium">Optional columns</p>
+              <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+                <li>SAKADA Price</li>
+                <li>Barcode</li>
+                <li>Category</li>
+                <li>Stock</li>
+                <li>Unit</li>
+                <li>Image URL</li>
+                <li>Description</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Label htmlFor="xlsx-file" className="sr-only">
+            Excel file
           </Label>
           <input
-            id="csv-file"
+            id="xlsx-file"
             ref={fileRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-primary-foreground"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -216,25 +330,98 @@ function AdminData() {
             }}
           />
         </div>
-        {runImport.isPending && <p className="mt-3 text-sm text-muted-foreground">Importing…</p>}
-        {result && (
-          <div className="mt-4 rounded-xl bg-accent/50 p-4 text-sm">
-            <p>
-              {result.imported} product(s) added, {result.updated} updated, {result.failed.length}{" "}
-              skipped.
+
+        <div className="mt-4">
+          <Label>Rows with an existing Product ID</Label>
+          <Select
+            value={existingMode}
+            onValueChange={(value) => setExistingMode(value as "update" | "skip")}
+          >
+            <SelectTrigger className="mt-1 max-w-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="update">Update the existing product</SelectItem>
+              <SelectItem value="skip">Reject the row (keep existing product)</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Nothing is changed until you press Continue in the preview below.
+          </p>
+        </div>
+      </section>
+
+      {preview && (
+        <section className="mt-5 rounded-2xl border border-primary/40 bg-card p-5">
+          <h2 className="text-lg">Import preview</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{preview.fileName}</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-sm">
+            <Badge variant="secondary">{preview.valid.length} valid products</Badge>
+            <Badge variant={preview.errors.length ? "destructive" : "outline"}>
+              {preview.errors.length} invalid products
+            </Badge>
+            <Badge variant="outline">{preview.newCount} new products</Badge>
+            <Badge variant="outline">{preview.existingCount} existing products</Badge>
+          </div>
+
+          {preview.existingCount > 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {existingMode === "update"
+                ? `${preview.existingCount} row(s) match an existing Product ID and will be updated.`
+                : `${preview.existingCount} row(s) match an existing Product ID and will be rejected.`}
             </p>
-            {result.failed.length > 0 && (
-              <ul className="mt-2 list-disc pl-5 text-muted-foreground">
-                {result.failed.slice(0, 10).map((f) => (
-                  <li key={f.row}>
-                    Row {f.row}: {f.message}
+          )}
+
+          {preview.errors.length > 0 && (
+            <div className="mt-3 max-h-64 overflow-y-auto rounded-xl bg-destructive/10 p-4 text-sm">
+              <p className="font-medium">Fix these rows in Excel, then upload again:</p>
+              <ul className="mt-2 list-disc pl-5">
+                {preview.errors.map((e) => (
+                  <li key={e.row}>
+                    Row {e.row}: {e.message}
                   </li>
                 ))}
               </ul>
-            )}
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button
+              disabled={runImport.isPending || preview.valid.length === 0}
+              onClick={() => runImport.mutate(preview.valid)}
+            >
+              {runImport.isPending
+                ? "Importing…"
+                : `Continue and import ${preview.valid.length} row(s)`}
+            </Button>
+            <Button variant="ghost" onClick={() => setPreview(null)} disabled={runImport.isPending}>
+              Cancel
+            </Button>
           </div>
-        )}
-      </section>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Invalid rows are never imported.
+          </p>
+        </section>
+      )}
+
+      {result && (
+        <section className="mt-5 rounded-2xl border border-border bg-card p-5 text-sm">
+          <p className="font-medium">Import finished</p>
+          <p className="mt-1 text-muted-foreground">
+            {result.imported} added, {result.updated} updated, {result.skipped} skipped,{" "}
+            {result.failed.length} failed.
+          </p>
+          {result.failed.length > 0 && (
+            <ul className="mt-2 list-disc pl-5 text-muted-foreground">
+              {result.failed.slice(0, 10).map((f) => (
+                <li key={f.row}>
+                  Row {f.row}: {f.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

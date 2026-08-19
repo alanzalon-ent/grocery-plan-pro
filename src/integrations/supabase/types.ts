@@ -305,39 +305,54 @@ export type Database = {
       }
       products: {
         Row: {
+          barcode: string | null
           category_id: string | null
           created_at: string
+          description: string | null
           id: string
           image_url: string | null
           is_active: boolean
           name: string
           price_cents: number
+          product_code: string | null
           sakada_price_cents: number | null
           slug: string
+          stock_qty: number | null
+          unit: string | null
           updated_at: string
         }
         Insert: {
+          barcode?: string | null
           category_id?: string | null
           created_at?: string
+          description?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
           name: string
           price_cents?: number
+          product_code?: string | null
           sakada_price_cents?: number | null
           slug: string
+          stock_qty?: number | null
+          unit?: string | null
           updated_at?: string
         }
         Update: {
+          barcode?: string | null
           category_id?: string | null
           created_at?: string
+          description?: string | null
           id?: string
           image_url?: string | null
           is_active?: boolean
           name?: string
           price_cents?: number
+          product_code?: string | null
           sakada_price_cents?: number | null
           slug?: string
+          stock_qty?: number | null
+          unit?: string | null
           updated_at?: string
         }
         Relationships: [
