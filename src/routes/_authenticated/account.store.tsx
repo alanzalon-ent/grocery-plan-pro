@@ -174,28 +174,38 @@ function StoreAccountPage() {
                   id="s-type"
                   required
                   className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  value={form.business_type ?? ""}
-                  onChange={(e) => setForm({ ...form, business_type: e.target.value })}
+                  value={isOtherType ? "Other" : (form.business_type ?? "")}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      business_type: e.target.value === "Other" ? "Other: " : e.target.value,
+                    })
+                  }
                 >
                   <option value="" disabled>
                     Select business type
                   </option>
-                  {[
-                    "Sari-sari store",
-                    "Mini mart / grocery",
-                    "Carinderia",
-                    "Canteen",
-                    "Restaurant / food stall",
-                    "Bakery",
-                    "Reseller / distributor",
-                    "Other",
-                  ].map((t) => (
+                  {BUSINESS_TYPES.map((t) => (
                     <option key={t} value={t}>
                       {t}
                     </option>
                   ))}
                 </select>
               </div>
+
+              {isOtherType && (
+                <div>
+                  <Label htmlFor="s-type-other">Specify business type</Label>
+                  <Input
+                    id="s-type-other"
+                    required
+                    value={(form.business_type ?? "").replace(/^Other:\s*/, "")}
+                    onChange={(e) => setForm({ ...form, business_type: `Other: ${e.target.value}` })}
+                    placeholder="Describe your business"
+                  />
+                </div>
+              )}
+
 
               <div>
                 <Label htmlFor="s-notes">Notes for the mini mart (optional)</Label>
