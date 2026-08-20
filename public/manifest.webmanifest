@@ -1,14 +1,24 @@
 {
+  "id": "/",
   "name": "De Silva Mini Mart",
   "short_name": "De Silva",
-  "description": "Order groceries from De Silva Mini Mart and pick them up in store.",
+  "description": "Store-to-store ordering application for sari-sari stores, mini marts and retailers. Order for store pickup.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#1f6b3b",
+  "categories": ["shopping", "business"],
   "icons": [
-    { "src": "/favicon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Shop", "url": "/shop" },
+    { "name": "My orders", "url": "/orders" },
+    { "name": "Cart", "url": "/cart" }
   ]
 }
