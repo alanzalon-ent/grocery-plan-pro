@@ -94,7 +94,7 @@ function AdminSettings() {
 
 
       <form
-        className="mt-6 space-y-5 rounded-2xl border border-border bg-card p-5"
+        className="mt-6 space-y-5 rounded-2xl border border-border bg-card p-5 pb-28"
         onSubmit={(e) => {
           e.preventDefault();
           save.mutate(form);
@@ -132,11 +132,13 @@ function AdminSettings() {
             <Input id="s-currency" required {...field("currency")} />
           </div>
         </div>
+      </form>
 
-        <Button type="submit" disabled={save.isPending}>
+      <div className="sticky bottom-0 z-30 -mx-4 border-t border-border bg-card/98 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:rounded-b-2xl sm:border-x sm:border-b">
+        <Button type="submit" form="settings-form" disabled={save.isPending} className="w-full sm:w-auto">
           {save.isPending ? "Saving…" : "Save settings"}
         </Button>
-      </form>
+      </div>
 
       <AdminAccessSection />
     </div>
