@@ -47,6 +47,19 @@ const STATUS_COPY: Record<string, { label: string; text: string }> = {
   },
 };
 
+const BUSINESS_TYPES = [
+  "Sari-Sari Store",
+  "Mini Mart",
+  "Grocery Store",
+  "Convenience Store",
+  "Retail Store",
+  "Restaurant / Food Business",
+  "Canteen",
+  "Bakery",
+  "Pharmacy",
+  "Other",
+] as const;
+
 function StoreAccountPage() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["my-store"], queryFn: () => getMyStore() });
