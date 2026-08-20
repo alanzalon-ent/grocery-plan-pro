@@ -112,7 +112,7 @@ export function StoreShell({
         </div>
       </header>
 
-      <main className="flex-1 pb-24">{children}</main>
+      <main className="flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))]">{children}</main>
 
       <nav
         aria-label="Main"
