@@ -94,6 +94,7 @@ function AdminSettings() {
 
 
       <form
+        id="settings-form"
         className="mt-6 space-y-5 rounded-2xl border border-border bg-card p-5 pb-28"
         onSubmit={(e) => {
           e.preventDefault();
