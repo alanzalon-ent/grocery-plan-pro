@@ -47,6 +47,19 @@ const STATUS_COPY: Record<string, { label: string; text: string }> = {
   },
 };
 
+const BUSINESS_TYPES = [
+  "Sari-Sari Store",
+  "Mini Mart",
+  "Grocery Store",
+  "Convenience Store",
+  "Retail Store",
+  "Restaurant / Food Business",
+  "Canteen",
+  "Bakery",
+  "Pharmacy",
+  "Other",
+] as const;
+
 function StoreAccountPage() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["my-store"], queryFn: () => getMyStore() });
@@ -83,6 +96,10 @@ function StoreAccountPage() {
   const status = store?.sakada_status;
   const copy = status ? STATUS_COPY[status] : null;
   const locked = status === "suspended";
+  const businessType = form?.business_type ?? "";
+  const isOtherType =
+    businessType.startsWith("Other") ||
+    (businessType !== "" && !BUSINESS_TYPES.includes(businessType as (typeof BUSINESS_TYPES)[number]));
 
   return (
     <StoreShell>
@@ -174,28 +191,38 @@ function StoreAccountPage() {
                   id="s-type"
                   required
                   className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  value={form.business_type ?? ""}
-                  onChange={(e) => setForm({ ...form, business_type: e.target.value })}
+                  value={isOtherType ? "Other" : (form.business_type ?? "")}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      business_type: e.target.value === "Other" ? "Other: " : e.target.value,
+                    })
+                  }
                 >
                   <option value="" disabled>
                     Select business type
                   </option>
-                  {[
-                    "Sari-sari store",
-                    "Mini mart / grocery",
-                    "Carinderia",
-                    "Canteen",
-                    "Restaurant / food stall",
-                    "Bakery",
-                    "Reseller / distributor",
-                    "Other",
-                  ].map((t) => (
+                  {BUSINESS_TYPES.map((t) => (
                     <option key={t} value={t}>
                       {t}
                     </option>
                   ))}
                 </select>
               </div>
+
+              {isOtherType && (
+                <div>
+                  <Label htmlFor="s-type-other">Specify business type</Label>
+                  <Input
+                    id="s-type-other"
+                    required
+                    value={(form.business_type ?? "").replace(/^Other:\s*/, "")}
+                    onChange={(e) => setForm({ ...form, business_type: `Other: ${e.target.value}` })}
+                    placeholder="Describe your business"
+                  />
+                </div>
+              )}
+
 
               <div>
                 <Label htmlFor="s-notes">Notes for the mini mart (optional)</Label>

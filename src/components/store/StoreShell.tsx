@@ -9,6 +9,7 @@ import { getAdminSession } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { NotificationBell } from "@/components/store/NotificationBell";
+import { OfflineBanner } from "@/components/store/OfflineBanner";
 
 
 export function StoreLogo({ className = "h-9 w-9" }: { className?: string }) {
@@ -94,7 +95,8 @@ export function StoreShell({
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 backdrop-blur">
+      <OfflineBanner />
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto grid h-14 max-w-4xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4">
           <Link to="/" className="flex min-w-0 items-center gap-2">
             <StoreLogo />
@@ -110,7 +112,7 @@ export function StoreShell({
         </div>
       </header>
 
-      <main className="flex-1 pb-24">{children}</main>
+      <main className="flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))]">{children}</main>
 
       <nav
         aria-label="Main"
