@@ -96,6 +96,10 @@ function StoreAccountPage() {
   const status = store?.sakada_status;
   const copy = status ? STATUS_COPY[status] : null;
   const locked = status === "suspended";
+  const businessType = form?.business_type ?? "";
+  const isOtherType =
+    businessType.startsWith("Other") ||
+    (businessType !== "" && !BUSINESS_TYPES.includes(businessType as (typeof BUSINESS_TYPES)[number]));
 
   return (
     <StoreShell>
