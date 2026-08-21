@@ -281,7 +281,7 @@ function PrinterSettingsPage() {
         )}
       </Section>
 
-      <div className="sticky bottom-20 z-10 flex gap-2 sm:bottom-4">
+      <div className="flex gap-2 pt-2">
         <Button
           className="w-full rounded-full"
           onClick={() => {
