@@ -93,55 +93,51 @@ function AdminSettings() {
       </p>
 
 
-      <div className="mt-6">
-        <form
-          id="settings-form"
-          className="space-y-5 rounded-2xl border border-border bg-card p-5 pb-28"
-          onSubmit={(e) => {
-            e.preventDefault();
-            save.mutate(form);
-          }}
-        >
+      <form
+        className="mt-6 space-y-5 rounded-2xl border border-border bg-card p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate(form);
+        }}
+      >
+        <div>
+          <Label htmlFor="s-name">Store name</Label>
+          <Input id="s-name" required {...field("store_name")} />
+        </div>
+        <div>
+          <Label htmlFor="s-desc">Short description</Label>
+          <Textarea id="s-desc" rows={2} {...field("description")} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="s-name">Store name</Label>
-            <Input id="s-name" required {...field("store_name")} />
-          </div>
-          <div>
-            <Label htmlFor="s-desc">Short description</Label>
-            <Textarea id="s-desc" rows={2} {...field("description")} />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="s-phone">Contact number</Label>
-              <Input id="s-phone" {...field("phone")} />
-            </div>
-            <div>
-              <Label htmlFor="s-email">Contact email</Label>
-              <Input id="s-email" type="email" {...field("email")} />
-            </div>
+            <Label htmlFor="s-phone">Contact number</Label>
+            <Input id="s-phone" {...field("phone")} />
           </div>
           <div>
-            <Label htmlFor="s-pickup">Pickup instructions</Label>
-            <Textarea id="s-pickup" rows={3} {...field("pickup_instructions")} />
+            <Label htmlFor="s-email">Contact email</Label>
+            <Input id="s-email" type="email" {...field("email")} />
           </div>
+        </div>
+        <div>
+          <Label htmlFor="s-pickup">Pickup instructions</Label>
+          <Textarea id="s-pickup" rows={3} {...field("pickup_instructions")} />
+        </div>
+        <div>
+          <Label htmlFor="s-logo">Logo URL</Label>
+          <Input id="s-logo" {...field("logo_url")} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="s-logo">Logo URL</Label>
-            <Input id="s-logo" {...field("logo_url")} />
+            <Label htmlFor="s-currency">Currency code</Label>
+            <Input id="s-currency" required {...field("currency")} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="s-currency">Currency code</Label>
-              <Input id="s-currency" required {...field("currency")} />
-            </div>
-          </div>
-        </form>
-
-        <div className="sticky bottom-0 z-30 -mx-4 border-t border-border bg-card/98 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:rounded-b-2xl sm:border-x sm:border-b">
-          <Button type="submit" form="settings-form" disabled={save.isPending} className="w-full sm:w-auto">
+        </div>
+        <div className="pt-2">
+          <Button type="submit" disabled={save.isPending} className="w-full sm:w-auto">
             {save.isPending ? "Saving…" : "Save settings"}
           </Button>
         </div>
-      </div>
+      </form>
 
       <AdminAccessSection />
     </div>
