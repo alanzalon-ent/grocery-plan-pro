@@ -81,7 +81,7 @@ function About() {
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="rounded-full">
-            <Link to="/orders">Track an order</Link>
+            <Link to="/orders">Order history</Link>
           </Button>
         </div>
       </div>
