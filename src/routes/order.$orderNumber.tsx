@@ -47,10 +47,10 @@ function OrderPage() {
           <div className="rounded-2xl border border-border bg-card p-10 text-center">
             <h1 className="text-2xl font-700">This link is missing its access code</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Look up your order with your order number and mobile number instead.
+              Sign in to view this order in your order history.
             </p>
             <Button asChild className="mt-6 rounded-full">
-              <Link to="/orders">Track my order</Link>
+              <Link to="/orders" search={{ order: "" }}>Order history</Link>
             </Button>
           </div>
         ) : isLoading ? (
@@ -62,7 +62,7 @@ function OrderPage() {
               This tracking link is invalid or has expired.
             </p>
             <Button asChild className="mt-6 rounded-full">
-              <Link to="/orders">Track my order</Link>
+              <Link to="/orders" search={{ order: "" }}>Order history</Link>
             </Button>
           </div>
         ) : (
