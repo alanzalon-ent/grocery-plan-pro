@@ -81,7 +81,7 @@ function About() {
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="rounded-full">
-            <Link to="/orders">Order history</Link>
+            <Link to="/orders" search={{ order: "" }}>Order history</Link>
           </Button>
         </div>
       </div>
