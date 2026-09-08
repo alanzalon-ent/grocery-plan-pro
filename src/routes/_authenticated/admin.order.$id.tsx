@@ -41,9 +41,9 @@ export const Route = createFileRoute("/_authenticated/admin/order/$id")({
 const NEXT: Record<string, { next: "preparing" | "ready" | "completed"; label: string } | undefined> = {
   pending: { next: "preparing", label: "Accept order" },
   // Legacy records saved as "confirmed" are treated exactly like "preparing".
-  confirmed: { next: "ready", label: "Order finished · mark ready" },
-  preparing: { next: "ready", label: "Order finished · mark ready" },
-  ready: { next: "completed", label: "Order completed" },
+  confirmed: { next: "ready", label: "Mark ready" },
+  preparing: { next: "ready", label: "Mark ready" },
+  ready: { next: "completed", label: "Complete order" },
 };
 
 function AdminOrderDetail() {
@@ -95,6 +95,8 @@ function AdminOrderDetail() {
       toast.success("Order updated");
       void queryClient.invalidateQueries({ queryKey: ["admin-order", id] });
       void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-orders"] });
     },
     onError: () => toast.error("Could not update the order."),
   });
@@ -244,8 +246,11 @@ function AdminOrderDetail() {
         {step ? (
           <Button
             className="h-12 w-full rounded-full text-base"
-            disabled={advance.isPending}
-            onClick={() => advance.mutate()}
+            disabled={advance.isPending || cancel.isPending}
+            onClick={() => {
+              if (advance.isPending) return;
+              advance.mutate();
+            }}
           >
             {step.label}
           </Button>
@@ -275,7 +280,7 @@ function AdminOrderDetail() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Keep order</AlertDialogCancel>
-                <AlertDialogAction onClick={() => cancel.mutate()}>
+                <AlertDialogAction onClick={() => { if (!cancel.isPending) cancel.mutate(); }}>
                   Yes, cancel order
                 </AlertDialogAction>
               </AlertDialogFooter>
