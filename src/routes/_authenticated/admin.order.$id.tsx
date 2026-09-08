@@ -246,8 +246,11 @@ function AdminOrderDetail() {
         {step ? (
           <Button
             className="h-12 w-full rounded-full text-base"
-            disabled={advance.isPending}
-            onClick={() => advance.mutate()}
+            disabled={advance.isPending || cancel.isPending}
+            onClick={() => {
+              if (advance.isPending) return;
+              advance.mutate();
+            }}
           >
             {step.label}
           </Button>
