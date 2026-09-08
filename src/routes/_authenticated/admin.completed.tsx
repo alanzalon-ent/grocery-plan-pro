@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Printer } from "lucide-react";
 import { listOrders } from "@/lib/admin.functions";
-import { formatDateTime, formatPeso } from "@/lib/format";
+import { formatDateTime, formatOrderNo, formatPeso } from "@/lib/format";
 import { printOrderById, usePrinterSettings } from "@/lib/use-printer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

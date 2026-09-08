@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Clock, Printer } from "lucide-react";
 import { cancelOrder, getOrderDetail, setOrderStatus } from "@/lib/admin.functions";
-import { formatDateTime, formatPeso, STATUS_LABELS } from "@/lib/format";
+import { formatDateTime, formatOrderNo, formatPeso, STATUS_LABELS } from "@/lib/format";
 import { OrderStatusBadge } from "@/components/store/OrderSummary";
 import { ReceiptPreview } from "@/components/store/ReceiptPreview";
 import { buildOrderReceipt } from "@/lib/receipt";
