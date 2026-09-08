@@ -168,7 +168,7 @@ function ProductPage() {
                   size="icon"
                   className="rounded-full"
                   aria-label="Increase quantity"
-                  onClick={() => setQty((q) => Math.min(999, q + 1))}
+                  onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
                 >
                   <Plus className="size-4" />
                 </Button>
@@ -185,6 +185,9 @@ function ProductPage() {
                       name: product.name,
                       price_cents: product.price_cents,
                       image_url: product.image_url,
+                      regular_price_cents: product.regular_price_cents,
+                      is_sakada_price: product.is_sakada_price,
+                      stock_qty: product.stock_qty,
 
                     },
                     qty,
