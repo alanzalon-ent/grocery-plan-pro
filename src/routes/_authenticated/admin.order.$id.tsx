@@ -95,6 +95,8 @@ function AdminOrderDetail() {
       toast.success("Order updated");
       void queryClient.invalidateQueries({ queryKey: ["admin-order", id] });
       void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-orders"] });
     },
     onError: () => toast.error("Could not update the order."),
   });
