@@ -62,6 +62,7 @@ export type PublicSettings = {
 
 export type PublicOrder = {
   order_number: string;
+  display_no: number | null;
   status: string;
   customer_name: string;
   notes: string | null;

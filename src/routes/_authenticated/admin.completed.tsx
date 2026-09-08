@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Printer } from "lucide-react";
 import { listOrders } from "@/lib/admin.functions";
-import { formatDateTime, formatPeso } from "@/lib/format";
+import { formatDateTime, formatOrderNo, formatPeso } from "@/lib/format";
 import { printOrderById, usePrinterSettings } from "@/lib/use-printer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/admin/completed")({
 type OrderRow = {
   id: string;
   order_number: string;
+  display_no: number | null;
   customer_name: string;
   mobile: string | null;
   total_cents: number;
@@ -60,7 +61,7 @@ function CompletedOrders() {
     .filter((o) => o.status === "completed" || o.status === "cancelled")
     .filter((o) =>
       q
-        ? `${o.order_number} ${o.store_name_snapshot ?? ""} ${o.customer_name}`
+        ? `${formatOrderNo(o.display_no, o.order_number)} ${o.store_name_snapshot ?? ""} ${o.customer_name}`
             .toLowerCase()
             .includes(q)
         : true,
@@ -96,7 +97,7 @@ function CompletedOrders() {
             <li key={o.id} className="rounded-2xl border border-border bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate font-display font-700">{o.order_number}</p>
+                  <p className="truncate font-display font-700">{formatOrderNo(o.display_no, o.order_number)}</p>
                   <p className="truncate text-sm">{o.store_name_snapshot ?? o.customer_name}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {formatDateTime(o.created_at)}

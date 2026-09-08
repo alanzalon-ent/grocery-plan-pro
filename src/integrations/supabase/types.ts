@@ -239,6 +239,7 @@ export type Database = {
           created_at: string
           customer_id: string | null
           customer_name: string
+          display_no: number
           email: string | null
           fulfillment_method: string
           id: string
@@ -260,6 +261,7 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           customer_name: string
+          display_no?: number
           email?: string | null
           fulfillment_method?: string
           id?: string
@@ -281,6 +283,7 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           customer_name?: string
+          display_no?: number
           email?: string | null
           fulfillment_method?: string
           id?: string

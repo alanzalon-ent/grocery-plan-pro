@@ -11,6 +11,12 @@ export function formatPeso(cents: number, currency = "PHP"): string {
   }
 }
 
+/** Short, permanent, sequential customer-facing order number: #0001, #10000. */
+export function formatOrderNo(displayNo?: number | null, fallback = ""): string {
+  if (displayNo === null || displayNo === undefined || Number.isNaN(Number(displayNo))) return fallback;
+  return `#${String(displayNo).padStart(4, "0")}`;
+}
+
 export function formatDateTime(iso: string): string {
   try {
     return new Date(iso).toLocaleString("en-PH", {

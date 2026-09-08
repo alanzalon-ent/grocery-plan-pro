@@ -6,6 +6,7 @@ import { getOrderByToken } from "@/lib/storefront.functions";
 import { StoreShell } from "@/components/store/StoreShell";
 import { OrderSummary } from "@/components/store/OrderSummary";
 import { Button } from "@/components/ui/button";
+import { formatOrderNo } from "@/lib/format";
 
 export const Route = createFileRoute("/order/$orderNumber")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -70,7 +71,7 @@ function OrderPage() {
             <div className="rounded-2xl border border-leaf/40 bg-accent/60 p-6 text-center">
               <CheckCircle2 className="mx-auto size-10 text-leaf" />
               <h1 className="mt-3 text-2xl font-700 text-primary">
-                Order {order.order_number} is reserved
+                Order {formatOrderNo(order.display_no, order.order_number)} is reserved
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 Save this link to check your status. Show your order number at the counter to collect

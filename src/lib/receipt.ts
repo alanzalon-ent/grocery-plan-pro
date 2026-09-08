@@ -4,6 +4,7 @@
  * and no SKU, barcode, stock, cost price or database id is ever printed.
  */
 import { STORE_NAME } from "@/lib/brand";
+import { formatOrderNo } from "@/lib/format";
 import type { PrinterSettings } from "@/lib/printer";
 
 export type ReceiptItem = {
@@ -16,6 +17,7 @@ export type ReceiptItem = {
 
 export type ReceiptOrder = {
   order_number: string;
+  display_no?: number | null;
   customer_name: string;
   store_name_snapshot?: string | null;
   pricing_mode?: string | null;
@@ -79,7 +81,7 @@ export function buildOrderReceipt(
 
   if (f.orderNumber) {
     out.push("ORDER:");
-    out.push(order.order_number);
+    out.push(formatOrderNo(order.display_no, order.order_number));
     out.push("");
   }
   if (f.storeName && order.store_name_snapshot) {

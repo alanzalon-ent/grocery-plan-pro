@@ -2,6 +2,7 @@ import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, BellRing } from "lucide-react";
 import { toast } from "sonner";
+import { formatOrderNo } from "@/lib/format";
 import { useSession } from "@/lib/use-session";
 import {
   notificationHref,
@@ -130,7 +131,7 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
                 <p className="mt-1 text-[10px] text-muted-foreground">
-                  {n.order_number ? `${n.order_number} · ` : ""}
+                  {formatOrderNo(n.data?.["display_no"] as number | null | undefined) ? `${formatOrderNo(n.data?.["display_no"] as number | null | undefined)} · ` : ""}
                   {relative(n.created_at)}
                 </p>
               </button>

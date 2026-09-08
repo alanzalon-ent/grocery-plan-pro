@@ -64,6 +64,7 @@ export const updateMyProfile = createServerFn({ method: "POST" })
 
 export type MyOrder = {
   order_number: string;
+  display_no: number | null;
   status: string;
   customer_name: string;
   notes: string | null;
