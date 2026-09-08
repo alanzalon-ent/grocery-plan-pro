@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { storefrontQuery } from "@/lib/storefront-query";
-import { useCatalog } from "@/lib/use-catalog";
 import { StoreShell } from "@/components/store/StoreShell";
 import { ProductMenu } from "@/components/store/ProductMenu";
 
