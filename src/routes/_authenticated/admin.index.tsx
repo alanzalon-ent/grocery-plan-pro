@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, ChefHat, PackageCheck, ChevronRight } from "lucide-react";
 import { listOrders } from "@/lib/admin.functions";
+import { FALLBACK_REFETCH_MS } from "@/lib/use-realtime-orders";
 import { formatDateTime, formatPeso } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -105,7 +106,7 @@ function AdminOrdersBoard() {
   const { data, isLoading } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: () => listOrders(),
-    refetchInterval: 30000,
+    refetchInterval: FALLBACK_REFETCH_MS,
   });
 
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Loading orders…</p>;

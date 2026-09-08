@@ -3,7 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
-import { importProducts, listCatalog } from "@/lib/admin.functions";
+import {
+  getDataQuality,
+  importProducts,
+  listCatalog,
+  listDuplicateProducts,
+} from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -87,6 +92,13 @@ function text(value: unknown): string {
 function AdminData() {
   const queryClient = useQueryClient();
   const catalog = useQuery({ queryKey: ["admin-catalog"], queryFn: () => listCatalog() });
+  const quality = useQuery({ queryKey: ["admin-data-quality"], queryFn: () => getDataQuality() });
+  const [showDuplicates, setShowDuplicates] = React.useState(false);
+  const duplicates = useQuery({
+    queryKey: ["admin-duplicates"],
+    queryFn: () => listDuplicateProducts(),
+    enabled: showDuplicates,
+  });
   const [preview, setPreview] = React.useState<Preview | null>(null);
   const [existingMode, setExistingMode] = React.useState<"update" | "skip">("update");
   const [result, setResult] = React.useState<{
@@ -111,6 +123,8 @@ function AdminData() {
       toast.success(`${data.imported} added, ${data.updated} updated, ${data.skipped} skipped`);
       void queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
       void queryClient.invalidateQueries({ queryKey: ["storefront"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-data-quality"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-duplicates"] });
     },
     onError: () => toast.error("Import failed. Please try again."),
   });
@@ -281,6 +295,69 @@ function AdminData() {
       </section>
 
       <section className="mt-5 rounded-2xl border border-border bg-card p-5">
+        <h2 className="text-lg">Product data quality</h2>
+        {quality.isLoading || !quality.data ? (
+          <p className="mt-2 text-sm text-muted-foreground">Checking the product list…</p>
+        ) : (
+          <>
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+              {[
+                ["Products", quality.data.total_products],
+                ["Active", quality.data.active_products],
+                ["Zero price", quality.data.zero_price],
+                ["No stock set", quality.data.missing_stock],
+                ["Out of stock", quality.data.out_of_stock],
+                ["No Product ID", quality.data.missing_code],
+                ["Duplicate names", quality.data.duplicate_name_groups],
+              ].map(([label, value]) => (
+                <div key={String(label)} className="rounded-xl bg-muted/50 p-3">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="font-display text-lg font-700">{value as number}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Nothing is deleted automatically. Review duplicates and decide yourself.
+            </p>
+            <Button
+              variant="outline"
+              className="mt-3"
+              onClick={() => setShowDuplicates((v) => !v)}
+            >
+              {showDuplicates ? "Hide duplicate report" : "Show duplicate report"}
+            </Button>
+            {showDuplicates && (
+              <div className="mt-3 max-h-96 space-y-3 overflow-y-auto">
+                {duplicates.isLoading && (
+                  <p className="text-sm text-muted-foreground">Building the report…</p>
+                )}
+                {duplicates.data?.groups.length === 0 && (
+                  <p className="text-sm text-muted-foreground">No duplicate product names found.</p>
+                )}
+                {(duplicates.data?.groups ?? []).map((group) => (
+                  <div key={group.normalized_name} className="rounded-xl border border-border p-3">
+                    <p className="text-sm font-medium">
+                      {group.normalized_name} — {group.count} entries
+                    </p>
+                    <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                      {group.items.map((item) => (
+                        <li key={item.id} className="break-words">
+                          {item.name} · ID {item.product_code ?? "—"} ·{" "}
+                          {(item.price_cents / 100).toFixed(2)} · stock{" "}
+                          {item.stock_qty ?? "not tracked"}
+                          {item.is_active ? "" : " · hidden"}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="mt-5 rounded-2xl border border-border bg-card p-5">
         <h2 className="text-lg">Import from Excel</h2>
 
         <div className="mt-3 rounded-xl bg-accent/40 p-4 text-sm">
@@ -321,6 +398,7 @@ function AdminData() {
             id="xlsx-file"
             ref={fileRef}
             type="file"
+            disabled={runImport.isPending}
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-primary-foreground"
             onChange={(e) => {

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { FALLBACK_REFETCH_MS, useRealtimeOrders } from "@/lib/use-realtime-orders";
 import { ChevronLeft } from "lucide-react";
 import { getMyOrders, type MyOrder } from "@/lib/account.functions";
 import { StoreShell } from "@/components/store/StoreShell";
@@ -72,7 +73,12 @@ function OrderCard({ order }: { order: MyOrder }) {
 function OrderHistory() {
   const { order: selectedNumber } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data, isLoading } = useQuery({ queryKey: ["my-orders"], queryFn: () => getMyOrders() });
+  useRealtimeOrders();
+  const { data, isLoading } = useQuery({
+    queryKey: ["my-orders"],
+    queryFn: () => getMyOrders(),
+    refetchInterval: FALLBACK_REFETCH_MS,
+  });
   const orders = data?.orders ?? [];
   const selected = orders.find((o) => o.order_number === selectedNumber) ?? null;
 

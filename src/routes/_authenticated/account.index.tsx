@@ -93,7 +93,7 @@ function AccountPage() {
 
         <div className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           <Row
-            to="/account/orders"
+            to="/orders?order="
             icon={User}
             label="My orders"
             hint={data?.profile?.email ?? "Your pickup order history"}
