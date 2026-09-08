@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatPeso } from "@/lib/format";
 import { useCart } from "@/lib/cart";
-import { useCatalog } from "@/lib/use-catalog";
+import { useCartPricing } from "@/lib/use-catalog";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/checkout")({
 function Checkout() {
   const { data: store } = useSuspenseQuery(storefrontQuery);
   const { lines, subtotalCents, clear, hydrated } = useCart();
-  const { store: myStore, sakadaActive } = useCatalog(store.products);
+  const { store: myStore, sakadaActive } = useCartPricing();
   const submitOrder = useServerFn(placeOrder);
   const navigate = useNavigate();
   const { user, loading: sessionLoading } = useSession();

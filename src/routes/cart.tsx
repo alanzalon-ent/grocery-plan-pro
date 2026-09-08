@@ -6,7 +6,7 @@ import { StoreShell } from "@/components/store/StoreShell";
 import { Button } from "@/components/ui/button";
 import { formatPeso } from "@/lib/format";
 import { useCart } from "@/lib/cart";
-import { useCatalog } from "@/lib/use-catalog";
+import { useCartPricing } from "@/lib/use-catalog";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -26,8 +26,8 @@ export const Route = createFileRoute("/cart")({
 
 function CartPage() {
   const { data: store } = useSuspenseQuery(storefrontQuery);
-  const { lines, setQuantity, remove, subtotalCents, hydrated } = useCart();
-  const { store: myStore, sakadaActive } = useCatalog(store.products);
+  const { lines, setQuantity, remove, subtotalCents, savingsCents, hydrated } = useCart();
+  const { store: myStore, sakadaActive } = useCartPricing();
 
   return (
     <StoreShell
@@ -88,8 +88,24 @@ function CartPage() {
                     <Link to="/product/$slug" params={{ slug: line.slug }} className="font-medium">
                       {line.name}
                     </Link>
-                    <span className="text-xs text-muted-foreground">
-                      {formatPeso(line.price_cents)} each
+                    <span className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs">
+                      {line.is_sakada_price ? (
+                        <>
+                          <span className="text-muted-foreground line-through">
+                            {formatPeso(line.regular_price_cents)}
+                          </span>
+                          <span className="font-display font-700 text-highlight">
+                            {formatPeso(line.price_cents)}
+                          </span>
+                          <span className="text-[11px] text-highlight">
+                            Save {formatPeso(line.regular_price_cents - line.price_cents)}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          {formatPeso(line.price_cents)} each
+                        </span>
+                      )}
                     </span>
                     <div className="mt-auto flex items-center gap-2 pt-2">
                       <div className="flex items-center rounded-full border border-border">
@@ -108,7 +124,7 @@ function CartPage() {
                           size="icon"
                           className="size-8 rounded-full"
                           aria-label="Increase quantity"
-                          disabled={line.quantity >= 999}
+                          disabled={line.quantity >= (line.stock_qty ?? 999)}
                           onClick={() => setQuantity(line.product_id, line.quantity + 1)}
                         >
                           <Plus className="size-3.5" />
@@ -139,6 +155,12 @@ function CartPage() {
                   <dt className="text-muted-foreground">Subtotal</dt>
                   <dd>{formatPeso(subtotalCents)}</dd>
                 </div>
+                {savingsCents > 0 && (
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">SAKADA savings</dt>
+                    <dd className="text-highlight">-{formatPeso(savingsCents)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Pickup</dt>
                   <dd className="text-leaf-foreground">Free</dd>
