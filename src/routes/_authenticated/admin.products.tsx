@@ -2,14 +2,21 @@ import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { deleteCategory, listCatalog, saveCategory, saveProduct } from "@/lib/admin.functions";
-import { formatPeso, UNITS } from "@/lib/format";
+import {
+  deleteCategory,
+  deleteProducts,
+  listCatalog,
+  listStrongDuplicates,
+  saveCategory,
+  saveProduct,
+} from "@/lib/admin.functions";
+import { formatPeso } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -18,6 +25,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -49,15 +66,27 @@ const EMPTY: ProductForm = {
   is_active: true,
 };
 
+type DeleteTarget = { ids: string[]; names: string[]; single?: any };
+
+function formatDate(value?: string | null) {
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString();
+}
 
 function AdminProducts() {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["admin-catalog"], queryFn: () => listCatalog() });
   const [term, setTerm] = React.useState("");
   const [form, setForm] = React.useState<ProductForm | null>(null);
+  const [selected, setSelected] = React.useState<string[]>([]);
+  const [deleteTarget, setDeleteTarget] = React.useState<DeleteTarget | null>(null);
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
+    void queryClient.invalidateQueries({ queryKey: ["admin-strong-duplicates"] });
+    void queryClient.invalidateQueries({ queryKey: ["admin-duplicates"] });
+    void queryClient.invalidateQueries({ queryKey: ["admin-quality"] });
     void queryClient.invalidateQueries({ queryKey: ["storefront"] });
   };
 
@@ -74,7 +103,6 @@ function AdminProducts() {
           image_url: input.image_url.trim(),
           is_active: input.is_active,
         },
-
       }),
     onSuccess: (result) => {
       if (!result.ok) {
@@ -88,17 +116,49 @@ function AdminProducts() {
     onError: () => toast.error("Could not save the product."),
   });
 
-  const products = (data?.products ?? []).filter((p: any) => {
+  const remove = useMutation({
+    mutationFn: (ids: string[]) => deleteProducts({ data: { ids } }),
+    onSuccess: (result, ids) => {
+      if (!result.ok) {
+        toast.error(result.error || "Could not delete.");
+        return;
+      }
+      if (result.deleted === 0) {
+        toast.error("Nothing was deleted. They may already be gone.");
+      } else if (result.failed.length > 0) {
+        toast.warning(`${result.deleted} deleted, ${result.failed.length} could not be deleted.`);
+      } else {
+        toast.success(result.deleted === 1 ? "Product deleted" : `${result.deleted} products deleted`);
+      }
+      setSelected((prev) => prev.filter((id) => !ids.includes(id) || result.failed.includes(id)));
+      setDeleteTarget(null);
+      refresh();
+    },
+    onError: () => toast.error("Could not delete. Please try again."),
+  });
+
+  const products = ((data?.products ?? []) as any[]).filter((p: any) => {
     const q = term.trim().toLowerCase();
     if (!q) return true;
-    return p.name.toLowerCase().includes(q);
+    return (
+      p.name.toLowerCase().includes(q) ||
+      (p.product_code ?? "").toLowerCase().includes(q) ||
+      (p.barcode ?? "").toLowerCase().includes(q)
+    );
   });
 
   const categories = data?.categories ?? [];
+  const visibleIds = products.map((p: any) => p.id);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
+  const selectedNames = ((data?.products ?? []) as any[])
+    .filter((p: any) => selected.includes(p.id))
+    .map((p: any) => p.name);
 
+  const toggle = (id: string) =>
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   return (
-    <div>
+    <div className="pb-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-700 text-primary">Catalog</h1>
         <div className="flex flex-wrap gap-2">
@@ -113,84 +173,230 @@ function AdminProducts() {
       </div>
 
       <Tabs defaultValue="products" className="mt-6">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="products">Products</TabsTrigger>
           <TabsTrigger value="categories">Categories</TabsTrigger>
+          <TabsTrigger value="duplicates">Review duplicates</TabsTrigger>
         </TabsList>
 
         <TabsContent value="products" className="mt-4">
-          <Input
-            value={term}
-            onChange={(e) => setTerm(e.target.value)}
-            placeholder="Search products by name"
-            className="max-w-sm"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="Search by name, product ID or barcode"
+              className="max-w-sm"
+            />
+            <span className="text-xs text-muted-foreground">{products.length} shown</span>
+          </div>
+
           {isLoading ? (
             <p className="mt-6 text-sm text-muted-foreground">Loading catalog…</p>
           ) : (
-            <div className="mt-4 overflow-x-auto rounded-2xl border border-border bg-card">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/60 text-left">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Product</th>
-                    <th className="px-4 py-3 font-medium">Price</th>
-                    <th className="px-4 py-3 font-medium">SAKADA price</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {products.map((product: any) => (
-                    <tr key={product.id}>
-                      <td className="px-4 py-3 font-medium">{product.name}</td>
-                      <td className="px-4 py-3">{formatPeso(product.price_cents)}</td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {product.sakada_price_cents == null
-                          ? "—"
-                          : formatPeso(product.sakada_price_cents)}
-                      </td>
-                      <td className="px-4 py-3">
-                        {product.is_active ? (
-                          <Badge variant="secondary">Active</Badge>
-                        ) : (
-                          <Badge variant="outline">Hidden</Badge>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            setForm({
-                              id: product.id,
-                              name: product.name,
-                              category_id: product.category_id ?? "",
-                              price: (product.price_cents / 100).toFixed(2),
-                              sakada_price:
-                                product.sakada_price_cents == null
-                                  ? ""
-                                  : (product.sakada_price_cents / 100).toFixed(2),
-                              image_url: product.image_url ?? "",
-                              is_active: product.is_active,
-                            })
-                          }
-                        >
-                          Edit
-                        </Button>
-                      </td>
+            <>
+              <label className="mt-3 flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={allVisibleSelected}
+                  onCheckedChange={(checked) =>
+                    setSelected((prev) =>
+                      checked
+                        ? Array.from(new Set([...prev, ...visibleIds]))
+                        : prev.filter((id) => !visibleIds.includes(id)),
+                    )
+                  }
+                />
+                Select all shown
+              </label>
+
+              <div className="mt-3 overflow-x-auto rounded-2xl border border-border bg-card">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/60 text-left">
+                    <tr>
+                      <th className="w-10 px-3 py-3" />
+                      <th className="px-3 py-3 font-medium">Product</th>
+                      <th className="hidden px-3 py-3 font-medium sm:table-cell">Price</th>
+                      <th className="hidden px-3 py-3 font-medium md:table-cell">SAKADA</th>
+                      <th className="hidden px-3 py-3 font-medium md:table-cell">Status</th>
+                      <th className="px-3 py-3" />
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {products.map((product: any) => (
+                      <tr key={product.id}>
+                        <td className="px-3 py-3 align-top">
+                          <Checkbox
+                            checked={selected.includes(product.id)}
+                            onCheckedChange={() => toggle(product.id)}
+                            aria-label={`Select ${product.name}`}
+                          />
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="font-medium">{product.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            ID {product.product_code ?? "—"} · Barcode {product.barcode ?? "—"}
+                          </p>
+                          <p className="text-xs text-muted-foreground sm:hidden">
+                            {formatPeso(product.price_cents)}
+                            {product.is_active ? "" : " · hidden"}
+                          </p>
+                        </td>
+                        <td className="hidden px-3 py-3 sm:table-cell">
+                          {formatPeso(product.price_cents)}
+                        </td>
+                        <td className="hidden px-3 py-3 text-muted-foreground md:table-cell">
+                          {product.sakada_price_cents == null
+                            ? "—"
+                            : formatPeso(product.sakada_price_cents)}
+                        </td>
+                        <td className="hidden px-3 py-3 md:table-cell">
+                          {product.is_active ? (
+                            <Badge variant="secondary">Active</Badge>
+                          ) : (
+                            <Badge variant="outline">Hidden</Badge>
+                          )}
+                        </td>
+                        <td className="px-3 py-3">
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setForm({
+                                  id: product.id,
+                                  name: product.name,
+                                  category_id: product.category_id ?? "",
+                                  price: (product.price_cents / 100).toFixed(2),
+                                  sakada_price:
+                                    product.sakada_price_cents == null
+                                      ? ""
+                                      : (product.sakada_price_cents / 100).toFixed(2),
+                                  image_url: product.image_url ?? "",
+                                  is_active: product.is_active,
+                                })
+                              }
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-destructive"
+                              onClick={() =>
+                                setDeleteTarget({
+                                  ids: [product.id],
+                                  names: [product.name],
+                                  single: product,
+                                })
+                              }
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </TabsContent>
-
 
         <TabsContent value="categories" className="mt-4">
           <CategoryManager categories={categories} onChanged={refresh} />
         </TabsContent>
+
+        <TabsContent value="duplicates" className="mt-4">
+          <DuplicateReview
+            onDelete={(ids, names) => setDeleteTarget({ ids, names })}
+            busy={remove.isPending}
+          />
+        </TabsContent>
       </Tabs>
+
+      {selected.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur">
+          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2">
+            <span className="text-sm">{selected.length} selected</span>
+            <div className="flex gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setSelected([])}>
+                Clear
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={remove.isPending}
+                onClick={() => setDeleteTarget({ ids: selected, names: selectedNames })}
+              >
+                Delete selected
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !remove.isPending) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent className="max-h-[85vh] overflow-y-auto">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {deleteTarget && deleteTarget.ids.length > 1
+                ? `Delete ${deleteTarget.ids.length} products?`
+                : "Delete this product?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the product from the active catalog and the storefront. Past orders and
+              receipts keep their saved product details and are not changed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {deleteTarget?.single && (
+            <div className="rounded-xl border border-border p-3 text-sm">
+              <p className="font-medium">{deleteTarget.single.name}</p>
+              <p className="text-xs text-muted-foreground">
+                Product ID: {deleteTarget.single.product_code ?? "—"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Barcode: {deleteTarget.single.barcode ?? "—"}
+              </p>
+            </div>
+          )}
+
+          {deleteTarget && deleteTarget.ids.length > 1 && (
+            <div className="max-h-48 overflow-y-auto rounded-xl border border-border p-3">
+              <ul className="space-y-1 text-xs text-muted-foreground">
+                {deleteTarget.names.map((name, i) => (
+                  <li key={`${name}-${i}`} className="break-words">
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={remove.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (remove.isPending || !deleteTarget) return;
+                remove.mutate(deleteTarget.ids);
+              }}
+            >
+              {remove.isPending
+                ? "Deleting…"
+                : deleteTarget && deleteTarget.ids.length > 1
+                  ? `Delete ${deleteTarget.ids.length} products`
+                  : "Delete product"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={Boolean(form)} onOpenChange={(open) => !open && setForm(null)}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
@@ -199,7 +405,6 @@ function AdminProducts() {
             <DialogDescription>
               The SAKADA price is internal and only shown to approved store accounts.
             </DialogDescription>
-
           </DialogHeader>
           {form && (
             <form
@@ -220,7 +425,6 @@ function AdminProducts() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-
                   <Label>Category</Label>
                   <Select
                     value={form.category_id || "none"}
@@ -291,6 +495,127 @@ function AdminProducts() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function DuplicateReview({
+  onDelete,
+  busy,
+}: {
+  onDelete: (ids: string[], names: string[]) => void;
+  busy: boolean;
+}) {
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["admin-strong-duplicates"],
+    queryFn: () => listStrongDuplicates(),
+  });
+  const [picked, setPicked] = React.useState<string[]>([]);
+
+  if (isLoading) {
+    return <p className="text-sm text-muted-foreground">Checking for duplicates…</p>;
+  }
+  if (isError) {
+    return (
+      <div className="text-sm">
+        <p className="text-destructive">Could not build the duplicate report.</p>
+        <Button variant="outline" size="sm" className="mt-2" onClick={() => void refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
+  const groups = data?.groups ?? [];
+  if (groups.length === 0) {
+    return (
+      <div className="rounded-2xl border border-border bg-card p-5 text-sm">
+        <p className="font-medium">No exact duplicates found</p>
+        <p className="mt-1 text-muted-foreground">
+          Products that only share a name are treated as normal variants and are not listed here.
+        </p>
+      </div>
+    );
+  }
+
+  const toggle = (id: string) =>
+    setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const allItems = groups.flatMap((g) => g.items);
+  const pickedNames = allItems.filter((i) => picked.includes(i.id)).map((i) => i.name);
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        {groups.length} duplicate group(s). Matched by the same Product ID, or the same barcode with
+        an identical name. Tick the copies you want to remove — nothing is deleted automatically.
+      </p>
+
+      {groups.map((group) => (
+        <div key={group.key} className="rounded-2xl border border-border bg-card p-3">
+          <p className="text-sm font-medium">
+            {group.items[0]?.name ?? "Duplicate"} — {group.count} copies
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Matched by {group.reason === "product_code" ? "Product ID" : "barcode + name"}
+          </p>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-xs">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="w-8 py-1" />
+                  <th className="py-1">Name</th>
+                  <th className="py-1">ID</th>
+                  <th className="py-1">Barcode</th>
+                  <th className="py-1">Price</th>
+                  <th className="py-1">Stock</th>
+                  <th className="py-1">Image</th>
+                  <th className="py-1">Updated</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {group.items.map((item) => (
+                  <tr key={item.id}>
+                    <td className="py-2">
+                      <Checkbox
+                        checked={picked.includes(item.id)}
+                        onCheckedChange={() => toggle(item.id)}
+                        aria-label={`Select ${item.name} for deletion`}
+                      />
+                    </td>
+                    <td className="py-2 pr-2">{item.name}</td>
+                    <td className="py-2 pr-2">{item.product_code ?? "—"}</td>
+                    <td className="py-2 pr-2">{item.barcode ?? "—"}</td>
+                    <td className="py-2 pr-2">{formatPeso(item.price_cents)}</td>
+                    <td className="py-2 pr-2">{item.stock_qty ?? "not tracked"}</td>
+                    <td className="py-2 pr-2">{item.has_image ? "Yes" : "No"}</td>
+                    <td className="py-2 pr-2">{formatDate(item.updated_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+
+      {picked.length > 0 && (
+        <div className="sticky bottom-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/95 p-3 backdrop-blur">
+          <span className="text-sm">{picked.length} copy/copies marked for deletion</span>
+          <div className="flex gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setPicked([])}>
+              Clear
+            </Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={busy}
+              onClick={() => onDelete(picked, pickedNames)}
+            >
+              Delete marked copies
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
