@@ -130,7 +130,7 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
                 <p className="mt-1 text-[10px] text-muted-foreground">
-                  {n.order_number ? `${n.order_number} · ` : ""}
+                  {formatOrderNo(n.data?.["display_no"] as number | null | undefined) ? `${formatOrderNo(n.data?.["display_no"] as number | null | undefined)} · ` : ""}
                   {relative(n.created_at)}
                 </p>
               </button>
