@@ -397,6 +397,7 @@ function AdminData() {
             id="xlsx-file"
             ref={fileRef}
             type="file"
+            disabled={runImport.isPending}
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-primary-foreground"
             onChange={(e) => {
