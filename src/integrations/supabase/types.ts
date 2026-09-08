@@ -248,6 +248,7 @@ export type Database = {
           order_number: string
           pricing_mode: string
           status: Database["public"]["Enums"]["order_status"]
+          stock_restored_at: string | null
           store_id: string | null
           store_name_snapshot: string | null
           subtotal_cents: number
@@ -268,6 +269,7 @@ export type Database = {
           order_number: string
           pricing_mode?: string
           status?: Database["public"]["Enums"]["order_status"]
+          stock_restored_at?: string | null
           store_id?: string | null
           store_name_snapshot?: string | null
           subtotal_cents?: number
@@ -288,6 +290,7 @@ export type Database = {
           order_number?: string
           pricing_mode?: string
           status?: Database["public"]["Enums"]["order_status"]
+          stock_restored_at?: string | null
           store_id?: string | null
           store_name_snapshot?: string | null
           subtotal_cents?: number
@@ -521,6 +524,8 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_data_quality: { Args: never; Returns: Json }
+      admin_duplicate_products: { Args: never; Returns: Json }
       admin_list_allowlist: { Args: never; Returns: Json }
       admin_list_products: { Args: never; Returns: Json }
       admin_list_stores: { Args: never; Returns: Json }
@@ -550,10 +555,20 @@ export type Database = {
       claim_admin_access: { Args: never; Returns: boolean }
       full_auth_valid: { Args: { _user_id: string }; Returns: boolean }
       get_catalog: { Args: { p_slug?: string }; Returns: Json }
+      get_catalog_page: {
+        Args: {
+          p_category?: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
       get_order_by_token: {
         Args: { p_order_number: string; p_token: string }
         Returns: Json
       }
+      get_product_detail: { Args: { p_slug: string }; Returns: Json }
       get_public_store_settings: { Args: never; Returns: Json }
       has_role: {
         Args: {
