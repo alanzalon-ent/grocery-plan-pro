@@ -199,8 +199,13 @@ function SecurityPage() {
           )}
         </div>
 
+        <div className="mt-4">
+          <DevicePushCard />
+        </div>
+
         <CredentialsCard />
       </div>
+
     </StoreShell>
   );
 }
