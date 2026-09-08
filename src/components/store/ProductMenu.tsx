@@ -2,92 +2,106 @@ import * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { LayoutGrid, List, Search, ShoppingBasket } from "lucide-react";
 import type { PublicCategory, PublicProduct } from "@/lib/storefront.functions";
+import { CATALOG_PAGE_SIZE } from "@/lib/storefront.functions";
 import { ProductCard } from "@/components/store/ProductCard";
+import { useCatalogSearch } from "@/lib/use-catalog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 import { formatPeso } from "@/lib/format";
 
-const BATCH = 500;
-
 /**
- * Compact, ordering-first product menu.
- * Phone: dense rows. Tablet: multi-column touch grid.
+ * Ordering-first product menu.
+ * Searching, filtering and paging all happen on the server — the browser never
+ * downloads the whole catalog. Basket contents are untouched while filtering.
  */
 export function ProductMenu({
-  products,
+  initialProducts,
+  initialTotal,
   categories,
   initialQuery = "",
   initialCategory = "",
 }: {
-  products: PublicProduct[];
+  initialProducts: PublicProduct[];
+  initialTotal: number;
   categories: PublicCategory[];
   initialQuery?: string;
   initialCategory?: string;
 }) {
   const { count, subtotalCents } = useCart();
   const [term, setTerm] = React.useState(initialQuery);
+  const [search, setSearch] = React.useState(initialQuery);
   const [category, setCategory] = React.useState(initialCategory);
   const [view, setView] = React.useState<"list" | "grid">("list");
-  const [visible, setVisible] = React.useState(BATCH);
+  const [page, setPage] = React.useState(0);
+  const [pages, setPages] = React.useState<PublicProduct[][]>([]);
 
-  React.useEffect(() => setVisible(BATCH), [term, category]);
+  // Debounced server search — typing does not refetch on every keystroke.
+  React.useEffect(() => {
+    const id = window.setTimeout(() => setSearch(term.trim()), 300);
+    return () => window.clearTimeout(id);
+  }, [term]);
 
-  const filtered = React.useMemo(() => {
-    const q = term.trim().toLowerCase();
-    const categoryId = categories.find((c) => c.slug === category)?.id;
-    return products
-      .filter((p) => {
-        if (categoryId && p.category_id !== categoryId) return false;
-        if (!q) return true;
-        return p.name.toLowerCase().includes(q);
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [products, categories, term, category]);
+  React.useEffect(() => {
+    setPage(0);
+    setPages([]);
+  }, [search, category]);
 
-  const shown = filtered.slice(0, visible);
+  const { products, total, fetching } = useCatalogSearch({
+    search,
+    category,
+    page,
+    initialProducts,
+    initialTotal,
+  });
+
+  React.useEffect(() => {
+    if (products.length === 0 && page === 0) {
+      setPages([]);
+      return;
+    }
+    setPages((prev) => {
+      const next = prev.slice(0, page);
+      next[page] = products;
+      return next;
+    });
+  }, [products, page]);
+
+  const shown = React.useMemo(() => pages.flat().filter(Boolean), [pages]);
+  const hasMore = shown.length < total;
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="sticky top-14 z-30 space-y-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur">
+    <div className="pb-28">
+      <div className="sticky top-14 z-20 border-b border-border bg-background/95 px-3 py-2 backdrop-blur">
         <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              placeholder="Search products"
-              className="h-9 rounded-full pl-9"
+              placeholder="Search name, code or barcode"
+              className="h-10 rounded-full pl-9"
+              inputMode="search"
               aria-label="Search products"
             />
           </div>
-          <div className="flex shrink-0 overflow-hidden rounded-full border border-border">
-            <button
-              type="button"
-              aria-label="List view"
-              aria-pressed={view === "list"}
-              onClick={() => setView("list")}
-              className={`grid size-9 place-items-center ${view === "list" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-            >
-              <List className="size-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="Grid view"
-              aria-pressed={view === "grid"}
-              onClick={() => setView("grid")}
-              className={`grid size-9 place-items-center ${view === "grid" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-            >
-              <LayoutGrid className="size-4" />
-            </button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="size-10 shrink-0 rounded-full"
+            aria-label={view === "list" ? "Switch to grid view" : "Switch to list view"}
+            onClick={() => setView((v) => (v === "list" ? "grid" : "list"))}
+          >
+            {view === "list" ? <LayoutGrid className="size-4" /> : <List className="size-4" />}
+          </Button>
         </div>
 
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+        <div className="mt-2 -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1">
           <button
             type="button"
             onClick={() => setCategory("")}
-            className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
+            className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap ${
               category === "" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"
             }`}
           >
@@ -97,9 +111,9 @@ export function ProductMenu({
             <button
               key={c.id}
               type="button"
-              onClick={() => setCategory(c.slug)}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
-                category === c.slug
+              onClick={() => setCategory(c.id)}
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap ${
+                category === c.id
                   ? "bg-primary text-primary-foreground"
                   : "bg-secondary text-secondary-foreground"
               }`}
@@ -110,9 +124,13 @@ export function ProductMenu({
         </div>
       </div>
 
-      {shown.length === 0 ? (
-        <p className="px-4 py-16 text-center text-sm text-muted-foreground">
-          No products match your search.
+      <p className="px-3 pt-2 text-[11px] text-muted-foreground">
+        {total === 0 ? "No products found" : `${shown.length} of ${total} products`}
+      </p>
+
+      {shown.length === 0 && !fetching ? (
+        <p className="px-4 py-12 text-center text-sm text-muted-foreground">
+          Nothing matched that search. Try another name, product code or barcode.
         </p>
       ) : view === "list" ? (
         <div className="divide-y divide-border">
@@ -121,30 +139,43 @@ export function ProductMenu({
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2 p-2 sm:grid-cols-4 md:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 p-3 min-[360px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
           {shown.map((p) => (
             <ProductCard key={p.id} product={p} variant="grid" />
           ))}
         </div>
       )}
 
-      {visible < filtered.length && (
-        <div className="flex justify-center py-4">
-          <Button variant="outline" size="sm" onClick={() => setVisible((v) => v + BATCH)}>
-            Load more ({filtered.length - visible} left)
+      {fetching && (
+        <p className="py-4 text-center text-xs text-muted-foreground">Loading products…</p>
+      )}
+
+      {hasMore && !fetching && (
+        <div className="p-4 text-center">
+          <Button
+            type="button"
+            variant="outline"
+            className="rounded-full"
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Load next {Math.min(CATALOG_PAGE_SIZE, total - shown.length)} products
           </Button>
         </div>
       )}
 
       {count > 0 && (
-        <div className="fixed inset-x-0 bottom-[3.6rem] z-40 px-3 pb-1">
-          <Button asChild className="h-11 w-full justify-between rounded-full shadow-lg">
+        <div className="fixed inset-x-0 bottom-16 z-30 px-3 pb-[env(safe-area-inset-bottom)]">
+          <Button
+            asChild
+            className="h-12 w-full justify-between rounded-full px-5 shadow-lg"
+            size="lg"
+          >
             <Link to="/cart">
               <span className="flex items-center gap-2">
                 <ShoppingBasket className="size-4" />
-                View basket · {count} item{count === 1 ? "" : "s"}
+                {count} item{count === 1 ? "" : "s"}
               </span>
-              <span className="font-700">{formatPeso(subtotalCents)}</span>
+              <span className="font-display font-700">{formatPeso(subtotalCents)}</span>
             </Link>
           </Button>
         </div>
