@@ -187,7 +187,7 @@ function LoginPage() {
   const savePin = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!isValidPinFormat(pin)) {
-      toast.error("Your PIN must be 4 to 6 digits.");
+      toast.error("Your Quick PIN must be exactly 4 digits.");
       return;
     }
     if (pin !== pin2) {
@@ -321,7 +321,7 @@ function LoginPage() {
                 <Input
                   type="password"
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={4}
                   autoFocus
                   aria-label="Quick PIN"
                   value={pin}
@@ -331,7 +331,7 @@ function LoginPage() {
                 <p className="text-center text-xs text-muted-foreground">
                   {remaining} attempt{remaining === 1 ? "" : "s"} remaining
                 </p>
-                <Button type="submit" className="w-full rounded-full" disabled={busy || pin.length < 4}>
+                <Button type="submit" className="w-full rounded-full" disabled={busy || pin.length !== 4}>
                   <Lock className="mr-1 size-4" /> {busy ? "Checking…" : "Unlock"}
                 </Button>
               </form>
@@ -353,7 +353,7 @@ function LoginPage() {
                 Set a Quick PIN
               </h1>
               <p className="mt-1 text-center text-sm text-muted-foreground">
-                A 4-6 digit PIN unlocks this device quickly. Your password is still required after two
+                A 4-digit Quick PIN unlocks this device quickly. Your account password is still required after two
                 months or on a new device.
               </p>
               <form className="mt-6 space-y-4" onSubmit={savePin}>
@@ -363,7 +363,7 @@ function LoginPage() {
                     id="l-pin"
                     type="password"
                     inputMode="numeric"
-                    maxLength={6}
+                    maxLength={4}
                     value={pin}
                     onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ""))}
                   />
@@ -374,7 +374,7 @@ function LoginPage() {
                     id="l-pin2"
                     type="password"
                     inputMode="numeric"
-                    maxLength={6}
+                    maxLength={4}
                     value={pin2}
                     onChange={(e) => setPin2(e.target.value.replace(/\D/g, ""))}
                   />

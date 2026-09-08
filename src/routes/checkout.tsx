@@ -138,7 +138,7 @@ function Checkout() {
             Sign in to continue your order.
           </h1>
           <p className="mt-2 text-muted-foreground">
-            We'll text a one-time code to your mobile number. Your basket is saved.
+            Sign in with your account password to place this order. Your basket is saved.
           </p>
 
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">

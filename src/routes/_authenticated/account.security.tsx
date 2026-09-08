@@ -56,7 +56,7 @@ function SecurityPage() {
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!isValidPinFormat(pin)) {
-      toast.error("Your PIN must be 4 to 6 digits.");
+      toast.error("Your Quick PIN must be exactly 4 digits.");
       return;
     }
     if (pin !== pin2) {
@@ -155,7 +155,7 @@ function SecurityPage() {
                   id="s-pin"
                   type="password"
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={4}
                   value={pin}
                   onChange={(e) => setPinValue(e.target.value.replace(/\D/g, ""))}
                 />
@@ -166,7 +166,7 @@ function SecurityPage() {
                   id="s-pin2"
                   type="password"
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={4}
                   value={pin2}
                   onChange={(e) => setPin2(e.target.value.replace(/\D/g, ""))}
                 />

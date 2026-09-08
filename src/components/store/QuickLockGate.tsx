@@ -86,7 +86,7 @@ export function QuickLockGate({ children }: { children: React.ReactNode }) {
           <Input
             type="password"
             inputMode="numeric"
-            maxLength={6}
+            maxLength={4}
             autoFocus
             aria-label="Quick PIN"
             value={pin}
