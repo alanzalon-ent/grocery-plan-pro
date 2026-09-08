@@ -17,7 +17,7 @@ export function StoreLogo({ className = "h-9 w-9" }: { className?: string }) {
     <img
       src={LOGO_URL}
       alt="De Silva Mini Mart logo"
-      className={`${className} rounded-full object-contain`}
+      className={`${className} rounded-xl object-contain`}
       width={64}
       height={64}
     />
