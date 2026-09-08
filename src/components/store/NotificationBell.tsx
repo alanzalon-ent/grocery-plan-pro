@@ -2,6 +2,7 @@ import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, BellRing } from "lucide-react";
 import { toast } from "sonner";
+import { formatOrderNo } from "@/lib/format";
 import { useSession } from "@/lib/use-session";
 import {
   notificationHref,
