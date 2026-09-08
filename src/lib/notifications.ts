@@ -113,7 +113,7 @@ export function notificationHref(n: AppNotification): string {
   if (n.kind === "sakada_application") return "/admin/stores";
   if (n.audience === "admin") return n.order_id ? `/admin/order/${n.order_id}` : "/admin";
   // Customers land on the exact order inside the single order-history screen.
-  return n.order_id ? `/orders?order=${n.order_id}` : "/orders?order=";
+  return n.order_number ? `/orders?order=${encodeURIComponent(n.order_number)}` : "/orders?order=";
 }
 
 export function useNotifications(userId: string | null | undefined, enabled = true) {
