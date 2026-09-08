@@ -566,3 +566,44 @@ export const removeAdminAccess = createServerFn({ method: "POST" })
     }
     return { ok: true as const };
   });
+
+export type DuplicateGroup = {
+  normalized_name: string;
+  count: number;
+  products: Array<{
+    id: string;
+    name: string;
+    product_code: string | null;
+    barcode: string | null;
+    price_cents: number;
+    sakada_price_cents: number | null;
+    stock_qty: number | null;
+    is_active: boolean;
+  }>;
+};
+
+/** Report only — nothing is deleted or merged automatically. */
+export const listDuplicateProducts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as Ctx);
+    const { data } = await context.supabase.rpc("admin_duplicate_products");
+    return { groups: (data ?? []) as unknown as DuplicateGroup[] };
+  });
+
+export type DataQuality = {
+  total: number;
+  active: number;
+  zero_price: number;
+  missing_stock: number;
+  missing_code: number;
+  duplicate_groups: number;
+};
+
+export const getDataQuality = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as Ctx);
+    const { data } = await context.supabase.rpc("admin_data_quality");
+    return (data ?? null) as unknown as DataQuality | null;
+  });
