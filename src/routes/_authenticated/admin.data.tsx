@@ -302,12 +302,13 @@ function AdminData() {
           <>
             <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
               {[
-                ["Products", quality.data.total],
-                ["Active", quality.data.active],
+                ["Products", quality.data.total_products],
+                ["Active", quality.data.active_products],
                 ["Zero price", quality.data.zero_price],
                 ["No stock set", quality.data.missing_stock],
+                ["Out of stock", quality.data.out_of_stock],
                 ["No Product ID", quality.data.missing_code],
-                ["Duplicate names", quality.data.duplicate_groups],
+                ["Duplicate names", quality.data.duplicate_name_groups],
               ].map(([label, value]) => (
                 <div key={String(label)} className="rounded-xl bg-muted/50 p-3">
                   <dt className="text-xs text-muted-foreground">{label}</dt>

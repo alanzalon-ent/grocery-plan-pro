@@ -592,12 +592,13 @@ export const listDuplicateProducts = createServerFn({ method: "GET" })
   });
 
 export type DataQuality = {
-  total: number;
-  active: number;
+  total_products: number;
+  active_products: number;
   zero_price: number;
   missing_stock: number;
+  out_of_stock: number;
   missing_code: number;
-  duplicate_groups: number;
+  duplicate_name_groups: number;
 };
 
 export const getDataQuality = createServerFn({ method: "GET" })
