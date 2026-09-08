@@ -164,6 +164,7 @@ export type AdminProduct = {
   stock_qty: number | null;
   unit: string | null;
   description: string | null;
+  updated_at?: string | null;
 };
 
 export const listCatalog = createServerFn({ method: "GET" })
