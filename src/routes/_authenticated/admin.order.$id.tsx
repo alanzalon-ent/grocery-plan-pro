@@ -41,9 +41,9 @@ export const Route = createFileRoute("/_authenticated/admin/order/$id")({
 const NEXT: Record<string, { next: "preparing" | "ready" | "completed"; label: string } | undefined> = {
   pending: { next: "preparing", label: "Accept order" },
   // Legacy records saved as "confirmed" are treated exactly like "preparing".
-  confirmed: { next: "ready", label: "Order finished · mark ready" },
-  preparing: { next: "ready", label: "Order finished · mark ready" },
-  ready: { next: "completed", label: "Order completed" },
+  confirmed: { next: "ready", label: "Mark ready" },
+  preparing: { next: "ready", label: "Mark ready" },
+  ready: { next: "completed", label: "Complete order" },
 };
 
 function AdminOrderDetail() {
