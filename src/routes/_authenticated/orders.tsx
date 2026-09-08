@@ -7,7 +7,7 @@ import { getMyOrders, type MyOrder } from "@/lib/account.functions";
 import { StoreShell } from "@/components/store/StoreShell";
 import { OrderSummary, OrderStatusBadge } from "@/components/store/OrderSummary";
 import { Button } from "@/components/ui/button";
-import { formatDateTime, formatPeso } from "@/lib/format";
+import { formatDateTime, formatOrderNo, formatPeso } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/orders")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -35,7 +35,7 @@ function OrderCard({ order }: { order: MyOrder }) {
   return (
     <li className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-display text-base font-700">{order.order_number}</span>
+        <span className="font-display text-base font-700">{formatOrderNo(order.display_no, order.order_number)}</span>
         <span className="ml-auto">
           <OrderStatusBadge status={order.status} />
         </span>

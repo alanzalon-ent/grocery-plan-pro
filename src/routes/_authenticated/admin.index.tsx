@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bell, ChefHat, PackageCheck, ChevronRight } from "lucide-react";
 import { listOrders } from "@/lib/admin.functions";
 import { FALLBACK_REFETCH_MS } from "@/lib/use-realtime-orders";
-import { formatDateTime, formatPeso } from "@/lib/format";
+import { formatDateTime, formatOrderNo, formatPeso } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 type OrderRow = {
   id: string;
   order_number: string;
+  display_no: number | null;
   customer_name: string;
   mobile: string | null;
   total_cents: number;
@@ -33,7 +34,7 @@ function OrderCard({ order, prominent }: { order: OrderRow; prominent?: boolean 
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
-          <p className="truncate font-display text-base font-700">{order.order_number}</p>
+          <p className="truncate font-display text-base font-700">{formatOrderNo(order.display_no, order.order_number)}</p>
           <p className="truncate text-sm">{order.store_name_snapshot ?? order.customer_name}</p>
           <p className="truncate text-xs text-muted-foreground">
             {formatDateTime(order.created_at)}

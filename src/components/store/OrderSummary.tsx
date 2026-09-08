@@ -1,5 +1,5 @@
 import type { PublicOrder } from "@/lib/storefront.functions";
-import { formatDateTime, formatPeso, STATUS_LABELS } from "@/lib/format";
+import { formatDateTime, formatOrderNo, formatPeso, STATUS_LABELS } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { STATUS_MESSAGES } from "@/lib/notifications";
 
@@ -24,7 +24,7 @@ export function OrderSummary({ order }: { order: PublicOrder }) {
     <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-700">{order.order_number}</h2>
+          <h2 className="font-display text-xl font-700">{formatOrderNo(order.display_no, order.order_number)}</h2>
           <p className="text-xs text-muted-foreground">Placed {formatDateTime(order.created_at)}</p>
         </div>
         <OrderStatusBadge status={order.status} />

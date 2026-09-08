@@ -65,6 +65,7 @@ const FIELD_LABELS: Array<[keyof ReceiptFields, string]> = [
 
 const SAMPLE_ORDER = {
   order_number: "DSM-20260819-0001",
+  display_no: 1,
   customer_name: "Juan Dela Cruz",
   store_name_snapshot: "Juan's Sari-Sari Store",
   pricing_mode: "sakada",

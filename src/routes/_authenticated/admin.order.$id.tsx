@@ -63,6 +63,7 @@ function AdminOrderDetail() {
     | {
         id: string;
         order_number: string;
+        display_no: number | null;
         customer_name: string;
         mobile: string | null;
         email: string | null;
@@ -173,7 +174,7 @@ function AdminOrderDetail() {
       <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-display text-xl font-700">{order.order_number}</p>
+            <p className="font-display text-xl font-700">{formatOrderNo(order.display_no, order.order_number)}</p>
             {order.store_name_snapshot && (
               <p className="truncate text-sm font-medium">{order.store_name_snapshot}</p>
             )}
@@ -274,7 +275,7 @@ function AdminOrderDetail() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Order {order.order_number} will be cancelled and any tracked stock returned to
+                  Order {formatOrderNo(order.display_no, order.order_number)} will be cancelled and any tracked stock returned to
                   the shelves. This cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
