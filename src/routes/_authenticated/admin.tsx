@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { getAdminSession, listOrders } from "@/lib/admin.functions";
 import { useAutoPrint } from "@/lib/use-printer";
+import { FALLBACK_REFETCH_MS, useRealtimeOrders } from "@/lib/use-realtime-orders";
 import { signOutEverything } from "@/lib/sign-out";
 import { StoreLogo } from "@/components/store/StoreShell";
 import { NotificationBell } from "@/components/store/NotificationBell";
@@ -10,8 +11,9 @@ import { Button } from "@/components/ui/button";
 
 const NAV = [
   { to: "/admin", label: "Orders", exact: true },
-  { to: "/admin/printer", label: "Printer", exact: false },
-  { to: "/admin/menu", label: "Menu", exact: false },
+  { to: "/admin/products", label: "Products", exact: false },
+  { to: "/admin/stores", label: "Stores / SAKADA", exact: false },
+  { to: "/admin/menu", label: "More", exact: false },
 ] as const;
 
 
@@ -41,8 +43,9 @@ function AdminLayout() {
     queryKey: ["admin-orders"],
     queryFn: () => listOrders(),
     enabled: Boolean(data?.isAdmin),
-    refetchInterval: 30000,
+    refetchInterval: FALLBACK_REFETCH_MS,
   });
+  useRealtimeOrders(Boolean(data?.isAdmin));
   useAutoPrint(orderData?.orders as Array<{ id: string; status: string }> | undefined);
 
   if (isLoading) {

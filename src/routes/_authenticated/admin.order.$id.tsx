@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Clock, Printer } from "lucide-react";
-import { getOrderDetail, setOrderStatus } from "@/lib/admin.functions";
+import { cancelOrder, getOrderDetail, setOrderStatus } from "@/lib/admin.functions";
 import { formatDateTime, formatPeso, STATUS_LABELS } from "@/lib/format";
 import { OrderStatusBadge } from "@/components/store/OrderSummary";
 import { ReceiptPreview } from "@/components/store/ReceiptPreview";
@@ -12,6 +12,17 @@ import { loadPrintLog } from "@/lib/printer";
 import { printOrderById, usePrinterSettings } from "@/lib/use-printer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/admin/order/$id")({
   head: () => ({
@@ -27,9 +38,10 @@ export const Route = createFileRoute("/_authenticated/admin/order/$id")({
 });
 
 /** Existing workflow only — no new statuses. */
-const NEXT: Record<string, { next: "confirmed" | "preparing" | "ready" | "completed"; label: string } | undefined> = {
-  pending: { next: "confirmed", label: "Accept order" },
-  confirmed: { next: "preparing", label: "Start preparing" },
+const NEXT: Record<string, { next: "preparing" | "ready" | "completed"; label: string } | undefined> = {
+  pending: { next: "preparing", label: "Accept order" },
+  // Legacy records saved as "confirmed" are treated exactly like "preparing".
+  confirmed: { next: "ready", label: "Order finished · mark ready" },
   preparing: { next: "ready", label: "Order finished · mark ready" },
   ready: { next: "completed", label: "Order completed" },
 };
@@ -85,6 +97,20 @@ function AdminOrderDetail() {
       void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
     },
     onError: () => toast.error("Could not update the order."),
+  });
+
+  const cancel = useMutation({
+    mutationFn: () => cancelOrder({ data: { id, note: "Cancelled by store admin" } }),
+    onSuccess: (res: { ok: boolean; error?: string }) => {
+      if (!res.ok) {
+        toast.error(res.error ?? "Could not cancel the order.");
+        return;
+      }
+      toast.success("Order cancelled. Stock has been returned.");
+      void queryClient.invalidateQueries({ queryKey: ["admin-order", id] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+    },
+    onError: () => toast.error("Could not cancel the order."),
   });
 
   const doPrint = async () => {
@@ -227,6 +253,34 @@ function AdminOrderDetail() {
           <p className="text-sm text-muted-foreground">
             This order is {STATUS_LABELS[order.status] ?? order.status} — no further action.
           </p>
+        )}
+        {step && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="h-11 w-full rounded-full border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={cancel.isPending}
+              >
+                Cancel order
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Cancel this order?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Order {order.order_number} will be cancelled and any tracked stock returned to
+                  the shelves. This cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep order</AlertDialogCancel>
+                <AlertDialogAction onClick={() => cancel.mutate()}>
+                  Yes, cancel order
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
         <Button
           variant="outline"
