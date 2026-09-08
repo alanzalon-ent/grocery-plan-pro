@@ -599,6 +599,7 @@ export type Database = {
         }
         Returns: Json
       }
+      price_products: { Args: { p_ids: string[] }; Returns: Json }
       record_full_verification: {
         Args: { p_email?: string; p_full_name?: string; p_mobile?: string }
         Returns: Json
