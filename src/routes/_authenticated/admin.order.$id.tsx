@@ -280,7 +280,7 @@ function AdminOrderDetail() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Keep order</AlertDialogCancel>
-                <AlertDialogAction onClick={() => cancel.mutate()}>
+                <AlertDialogAction onClick={() => { if (!cancel.isPending) cancel.mutate(); }}>
                   Yes, cancel order
                 </AlertDialogAction>
               </AlertDialogFooter>
