@@ -4,7 +4,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Leaf, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { productQuery, storefrontQuery } from "@/lib/storefront-query";
-import { useCatalog } from "@/lib/use-catalog";
+import { useQuery } from "@tanstack/react-query";
+import { useSession } from "@/lib/use-session";
+import { getMyProductBySlug } from "@/lib/storefront.functions";
 import { StoreShell } from "@/components/store/StoreShell";
 import { ProductCard } from "@/components/store/ProductCard";
 import { Button } from "@/components/ui/button";
@@ -90,9 +92,19 @@ function ProductPage() {
   const { add } = useCart();
   const [qty, setQty] = React.useState(1);
 
-  const { products: myProducts } = useCatalog(store.products);
-  const product = myProducts.find((p) => p.slug === slug) ?? data.product!;
-  const out = false;
+  const { user } = useSession();
+  // Signed-in shoppers get SAKADA-aware pricing for this one product only.
+  const { data: mine } = useQuery({
+    queryKey: ["my-product", user?.id ?? "anon", slug],
+    queryFn: () => getMyProductBySlug({ data: { slug } }),
+    enabled: Boolean(user),
+    staleTime: 30_000,
+  });
+  const product = mine?.product ?? data.product!;
+  const related = mine?.related ?? data.related;
+  const tracked = typeof product.stock_qty === "number";
+  const maxQty = tracked ? Math.min(product.stock_qty ?? 0, 999) : 999;
+  const out = tracked && (product.stock_qty ?? 0) <= 0;
   const category = store.categories.find((c) => c.id === product.category_id);
 
   return (
