@@ -340,7 +340,7 @@ function AdminData() {
                       {group.normalized_name} — {group.count} entries
                     </p>
                     <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-                      {group.products.map((item) => (
+                      {group.items.map((item) => (
                         <li key={item.id} className="break-words">
                           {item.name} · ID {item.product_code ?? "—"} ·{" "}
                           {(item.price_cents / 100).toFixed(2)} · stock{" "}

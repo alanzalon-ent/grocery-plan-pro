@@ -570,7 +570,7 @@ export const removeAdminAccess = createServerFn({ method: "POST" })
 export type DuplicateGroup = {
   normalized_name: string;
   count: number;
-  products: Array<{
+  items: Array<{
     id: string;
     name: string;
     product_code: string | null;
