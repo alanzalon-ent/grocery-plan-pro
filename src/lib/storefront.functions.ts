@@ -8,6 +8,8 @@ type CatalogRow = {
   slug: string;
   category_id: string | null;
   image_url: string | null;
+  unit?: string | null;
+  stock_qty?: number | null;
   regular_price_cents: number;
   effective_price_cents: number;
   is_sakada_price: boolean;
@@ -22,6 +24,8 @@ export type PublicProduct = {
   is_sakada_price: boolean;
   image_url: string | null;
   category_id: string | null;
+  unit: string | null;
+  stock_qty: number | null;
 };
 
 function toProduct(row: CatalogRow): PublicProduct {
@@ -34,9 +38,10 @@ function toProduct(row: CatalogRow): PublicProduct {
     is_sakada_price: Boolean(row.is_sakada_price),
     image_url: row.image_url,
     category_id: row.category_id,
+    unit: row.unit ?? null,
+    stock_qty: row.stock_qty ?? null,
   };
 }
-
 
 export type PublicCategory = {
   id: string;
@@ -73,6 +78,29 @@ export type PublicOrder = {
   }>;
 };
 
+export const CATALOG_PAGE_SIZE = 500;
+
+const searchSchema = z.object({
+  search: z.string().trim().max(80).optional().default(""),
+  category: z.string().uuid().optional().or(z.literal("")).default(""),
+  limit: z.number().int().min(1).max(CATALOG_PAGE_SIZE).optional().default(CATALOG_PAGE_SIZE),
+  offset: z.number().int().min(0).max(100000).optional().default(0),
+});
+
+export type CatalogSearchInput = z.input<typeof searchSchema>;
+
+type CatalogPagePayload = { items: CatalogRow[]; total: number };
+
+function rpcArgs(data: z.infer<typeof searchSchema>) {
+  return {
+    p_search: data.search || undefined,
+    p_category: data.category || undefined,
+    p_limit: data.limit,
+    p_offset: data.offset,
+  } as never;
+}
+
+/** Store settings, categories and the FIRST page of products only. */
 export const getStorefront = createServerFn({ method: "GET" }).handler(async () => {
   const { getPublicClient } = await import("./supabase-public.server");
   const supabase = getPublicClient();
@@ -80,57 +108,116 @@ export const getStorefront = createServerFn({ method: "GET" }).handler(async () 
   const [settingsRes, categoriesRes, catalogRes] = await Promise.all([
     supabase.rpc("get_public_store_settings"),
     supabase.from("categories").select("id, name, slug, sort_order").order("sort_order"),
-    supabase.rpc("get_catalog", { p_slug: undefined as unknown as string }),
+    supabase.rpc("get_catalog_page", {
+      p_limit: CATALOG_PAGE_SIZE,
+      p_offset: 0,
+    } as never),
   ]);
 
-  const rows = (catalogRes.data ?? []) as unknown as CatalogRow[];
+  const page = (catalogRes.data ?? { items: [], total: 0 }) as unknown as CatalogPagePayload;
 
   return {
     settings: (settingsRes.data ?? null) as PublicSettings | null,
     categories: (categoriesRes.data ?? []) as PublicCategory[],
-    products: rows.map(toProduct),
+    products: (page.items ?? []).map(toProduct),
+    total: page.total ?? 0,
   };
 });
+
+/** Public (signed-out) paged catalog search — regular pricing only. */
+export const searchCatalog = createServerFn({ method: "GET" })
+  .inputValidator((data: CatalogSearchInput) => searchSchema.parse(data ?? {}))
+  .handler(async ({ data }) => {
+    const { getPublicClient } = await import("./supabase-public.server");
+    const supabase = getPublicClient();
+    const { data: res } = await supabase.rpc("get_catalog_page", rpcArgs(data));
+    const page = (res ?? { items: [], total: 0 }) as unknown as CatalogPagePayload;
+    return { products: (page.items ?? []).map(toProduct), total: page.total ?? 0, store: null };
+  });
+
+/**
+ * Paged catalog for the signed-in customer. The server (get_catalog_page +
+ * has_sakada) decides whether wholesale SAKADA pricing applies — never the client.
+ */
+export const searchMyCatalog = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: CatalogSearchInput) => searchSchema.parse(data ?? {}))
+  .handler(async ({ data, context }) => {
+    const [catalogRes, storeRes] = await Promise.all([
+      context.supabase.rpc("get_catalog_page", rpcArgs(data)),
+      context.supabase.rpc("my_store"),
+    ]);
+    const page = (catalogRes.data ?? { items: [], total: 0 }) as unknown as CatalogPagePayload;
+    const store = (storeRes.data ?? null) as {
+      store_name: string;
+      sakada_status: "pending" | "approved" | "rejected" | "suspended";
+    } | null;
+    return { products: (page.items ?? []).map(toProduct), total: page.total ?? 0, store };
+  });
+
+const idsSchema = z.object({ ids: z.array(z.string().uuid()).max(200) });
+
+/** Refresh prices/stock for the basket only (never the whole catalog). */
+export const priceCartLines = createServerFn({ method: "POST" })
+  .inputValidator((data: { ids: string[] }) => idsSchema.parse(data))
+  .handler(async ({ data }) => {
+    if (data.ids.length === 0) return { products: [] as PublicProduct[] };
+    const { getPublicClient } = await import("./supabase-public.server");
+    const supabase = getPublicClient();
+    const { data: rows } = await supabase.rpc("price_products", { p_ids: data.ids } as never);
+    return { products: ((rows ?? []) as unknown as CatalogRow[]).map(toProduct) };
+  });
+
+export const priceMyCartLines = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { ids: string[] }) => idsSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    if (data.ids.length === 0) return { products: [] as PublicProduct[], store: null };
+    const [rowsRes, storeRes] = await Promise.all([
+      context.supabase.rpc("price_products", { p_ids: data.ids } as never),
+      context.supabase.rpc("my_store"),
+    ]);
+    return {
+      products: ((rowsRes.data ?? []) as unknown as CatalogRow[]).map(toProduct),
+      store: (storeRes.data ?? null) as {
+        store_name: string;
+        sakada_status: "pending" | "approved" | "rejected" | "suspended";
+      } | null,
+    };
+  });
+
+type ProductDetailPayload = {
+  product: (CatalogRow & { description?: string | null }) | null;
+  related: CatalogRow[];
+};
 
 export const getProductBySlug = createServerFn({ method: "GET" })
   .inputValidator((data: { slug: string }) => z.object({ slug: z.string().min(1) }).parse(data))
   .handler(async ({ data }) => {
     const { getPublicClient } = await import("./supabase-public.server");
     const supabase = getPublicClient();
-
-    const { data: all } = await supabase.rpc("get_catalog", {
-      p_slug: undefined as unknown as string,
-    });
-    const products = ((all ?? []) as unknown as CatalogRow[]).map(toProduct);
-    const product = products.find((p) => p.slug === data.slug) ?? null;
-
-    if (!product) return { product: null, related: [] as PublicProduct[] };
-
-    const related = products
-      .filter((p) => p.category_id === product.category_id && p.id !== product.id)
-      .slice(0, 4);
-
-    return { product, related };
+    const { data: res } = await supabase.rpc("get_product_detail", { p_slug: data.slug } as never);
+    const payload = (res ?? { product: null, related: [] }) as unknown as ProductDetailPayload;
+    return {
+      product: payload.product ? toProduct(payload.product) : null,
+      description: payload.product?.description ?? null,
+      related: (payload.related ?? []).map(toProduct),
+    };
   });
 
-
-/**
- * Catalog for the signed-in customer. The server (get_catalog + has_sakada)
- * decides whether wholesale SAKADA pricing applies — never the client.
- */
-export const getMyCatalog = createServerFn({ method: "GET" })
+export const getMyProductBySlug = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const [catalogRes, storeRes] = await Promise.all([
-      context.supabase.rpc("get_catalog", { p_slug: undefined as unknown as string }),
-      context.supabase.rpc("my_store"),
-    ]);
-    const rows = (catalogRes.data ?? []) as unknown as CatalogRow[];
-    const store = (storeRes.data ?? null) as {
-      store_name: string;
-      sakada_status: "pending" | "approved" | "rejected" | "suspended";
-    } | null;
-    return { products: rows.map(toProduct), store };
+  .inputValidator((data: { slug: string }) => z.object({ slug: z.string().min(1) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: res } = await context.supabase.rpc("get_product_detail", {
+      p_slug: data.slug,
+    } as never);
+    const payload = (res ?? { product: null, related: [] }) as unknown as ProductDetailPayload;
+    return {
+      product: payload.product ? toProduct(payload.product) : null,
+      description: payload.product?.description ?? null,
+      related: (payload.related ?? []).map(toProduct),
+    };
   });
 
 const placeOrderSchema = z.object({
@@ -161,7 +248,6 @@ export const placeOrder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const supabase = context.supabase;
 
-
     const { data: result, error } = await supabase.rpc("place_order", {
       p_customer_name: data.customer_name,
       p_mobile: data.mobile,
@@ -173,10 +259,28 @@ export const placeOrder = createServerFn({ method: "POST" })
 
     if (error) {
       const message = error.message ?? "";
+
+      if (message.includes("INSUFFICIENT_STOCK")) {
+        const [, name, left] = message.split("INSUFFICIENT_STOCK:")[1]?.split(":") ?? [];
+        const parts = message.split("INSUFFICIENT_STOCK:")[1]?.split(":") ?? [];
+        const itemName = parts[0] ?? name ?? "An item";
+        const remaining = parts[1] ?? left ?? "0";
+        return {
+          ok: false as const,
+          error: `Only ${remaining} left of ${itemName}. Please lower the quantity and try again.`,
+        };
+      }
+      if (message.includes("OUT_OF_STOCK")) {
+        const itemName = message.split("OUT_OF_STOCK:")[1]?.split(":")[0] ?? "An item";
+        return {
+          ok: false as const,
+          error: `${itemName} just went out of stock. Please remove it from your basket.`,
+        };
+      }
       if (message.includes("UNAVAILABLE_ITEM")) {
         return {
           ok: false as const,
-          error: "One of the items just went out of stock. Please review your cart.",
+          error: "One of the items is no longer available. Please review your basket.",
         };
       }
       if (message.includes("EMPTY_CART")) {
@@ -185,7 +289,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       if (message.includes("REAUTH_REQUIRED")) {
         return {
           ok: false as const,
-          error: "Please verify your mobile number again to keep ordering.",
+          error: "Please sign in with your password again to keep ordering.",
         };
       }
       if (message.includes("AUTH_REQUIRED")) {
