@@ -9,6 +9,8 @@ import { getAuthStatus } from "@/lib/auth.functions";
 import { formatPhMobile } from "@/lib/phone";
 import { clearPin, isPinEnabled, isValidPinFormat, setPin } from "@/lib/pin";
 import { StoreShell } from "@/components/store/StoreShell";
+import { DevicePushCard } from "@/components/store/DevicePushCard";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -199,8 +201,13 @@ function SecurityPage() {
           )}
         </div>
 
+        <div className="mt-4">
+          <DevicePushCard />
+        </div>
+
         <CredentialsCard />
       </div>
+
     </StoreShell>
   );
 }

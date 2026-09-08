@@ -4,6 +4,8 @@ import { Bell, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { formatOrderNo } from "@/lib/format";
 import { useSession } from "@/lib/use-session";
+import { ensurePushWorker } from "@/lib/push";
+
 import {
   notificationHref,
   notificationPermission,
@@ -38,6 +40,27 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
 
   React.useEffect(() => setPermission(notificationPermission()), []);
 
+  // Keep the push worker registered/updated when this device already opted in.
+  React.useEffect(() => {
+    if (!user) return;
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+    void ensurePushWorker();
+  }, [user]);
+
+  // A tapped device notification asks the open window to move to the record.
+  React.useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; route?: string } | null;
+      if (data?.type === "dsm:navigate" && data.route) {
+        navigate({ to: data.route });
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [navigate]);
+
   // In-app toast for every live event (fired once per notification id).
   React.useEffect(() => {
     const handler = (event: Event) => {
@@ -53,6 +76,7 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
     window.addEventListener("dsm:notification", handler);
     return () => window.removeEventListener("dsm:notification", handler);
   }, [navigate]);
+
 
   if (!user) return null;
 
