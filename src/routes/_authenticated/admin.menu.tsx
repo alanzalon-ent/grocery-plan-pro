@@ -19,46 +19,29 @@ type Item = { label: string; to?: string; hint?: string; soon?: boolean };
 
 const GROUPS: { title: string; items: Item[] }[] = [
   {
-    title: "Product management",
+    title: "Products",
     items: [
-      { label: "Add product", to: "/admin/products" },
-      { label: "Edit products", to: "/admin/products" },
-      { label: "Import Excel", to: "/admin/data" },
-      { label: "Export Excel", to: "/admin/data" },
+      { label: "Products & categories", to: "/admin/products", hint: "Add, edit and price products" },
+      { label: "Import / export Excel", to: "/admin/data", hint: "Bulk update and data quality" },
     ],
   },
   {
-    title: "SAKADA management",
+    title: "Stores & SAKADA",
     items: [
-      { label: "Applications", to: "/admin/stores" },
-      { label: "Approved stores", to: "/admin/stores" },
-      { label: "Suspended stores", to: "/admin/stores" },
+      { label: "Applications & stores", to: "/admin/stores", hint: "Approve, reject or suspend" },
     ],
   },
   {
-    title: "Customers & stores",
+    title: "Store",
     items: [
-      { label: "Customers", to: "/admin/stores" },
-      { label: "Stores", to: "/admin/stores" },
-    ],
-  },
-  {
-    title: "Admin access",
-    items: [
-      { label: "Authorized admin email", to: "/admin/settings" },
-      { label: "Authorized admin mobile number", hint: "Coming soon", soon: true },
-      { label: "Add admin", to: "/admin/settings" },
-      { label: "Remove admin", to: "/admin/settings" },
-      { label: "Activate / deactivate admin", to: "/admin/settings" },
+      { label: "Store settings", to: "/admin/settings", hint: "Store details and admin access" },
+      { label: "Completed orders", to: "/admin/completed", hint: "History and reprints" },
     ],
   },
   {
     title: "Printer",
     items: [
-      { label: "Printer settings", to: "/admin/printer" },
-      { label: "Auto print", to: "/admin/printer" },
-      { label: "Test print", to: "/admin/printer" },
-      { label: "Reprint", to: "/admin/completed", hint: "Open a completed order to reprint" },
+      { label: "Printer settings", to: "/admin/printer", hint: "Paper size, auto print, test print" },
     ],
   },
 ];
