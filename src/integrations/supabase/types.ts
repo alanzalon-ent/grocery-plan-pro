@@ -528,6 +528,7 @@ export type Database = {
         Returns: Json
       }
       admin_data_quality: { Args: never; Returns: Json }
+      admin_delete_products: { Args: { p_ids: string[] }; Returns: Json }
       admin_duplicate_products: { Args: never; Returns: Json }
       admin_list_allowlist: { Args: never; Returns: Json }
       admin_list_products: { Args: never; Returns: Json }
@@ -545,6 +546,7 @@ export type Database = {
         Args: { p_active: boolean; p_id: string }
         Returns: Json
       }
+      admin_strong_duplicates: { Args: never; Returns: Json }
       apply_for_store: {
         Args: {
           p_business_type: string

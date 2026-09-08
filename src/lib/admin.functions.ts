@@ -164,6 +164,7 @@ export type AdminProduct = {
   stock_qty: number | null;
   unit: string | null;
   description: string | null;
+  updated_at?: string | null;
 };
 
 export const listCatalog = createServerFn({ method: "GET" })
@@ -607,4 +608,51 @@ export const getDataQuality = createServerFn({ method: "GET" })
     await assertAdmin(context as Ctx);
     const { data } = await context.supabase.rpc("admin_data_quality");
     return (data ?? null) as unknown as DataQuality | null;
+  });
+
+export type StrongDuplicateGroup = {
+  key: string;
+  reason: "product_code" | "barcode_and_name";
+  count: number;
+  items: Array<{
+    id: string;
+    name: string;
+    product_code: string | null;
+    barcode: string | null;
+    price_cents: number;
+    sakada_price_cents: number | null;
+    stock_qty: number | null;
+    is_active: boolean;
+    has_image: boolean;
+    updated_at: string;
+  }>;
+};
+
+/** Strong duplicates only: same product code, or same barcode + same normalized name. */
+export const listStrongDuplicates = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as Ctx);
+    const { data, error } = await context.supabase.rpc("admin_strong_duplicates");
+    if (error) throw new Error(error.message);
+    return { groups: (data ?? []) as unknown as StrongDuplicateGroup[] };
+  });
+
+export const deleteProducts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { ids: string[] }) =>
+    z.object({ ids: z.array(z.string().uuid()).min(1).max(500) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { data: result, error } = await context.supabase.rpc("admin_delete_products", {
+      p_ids: data.ids,
+    });
+    if (error) return { ok: false as const, error: error.message, deleted: 0, failed: data.ids };
+    const payload = (result ?? {}) as { deleted?: number; failed_ids?: string[] };
+    return {
+      ok: true as const,
+      deleted: payload.deleted ?? 0,
+      failed: payload.failed_ids ?? [],
+    };
   });
