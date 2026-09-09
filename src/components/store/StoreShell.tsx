@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { NotificationBell } from "@/components/store/NotificationBell";
 import { OfflineBanner } from "@/components/store/OfflineBanner";
+import { BrandSplash } from "@/components/store/BrandSplash";
+import { useStaffStorefrontGuard } from "@/lib/use-operations-guard";
 
 
 export function StoreLogo({ className = "h-9 w-9" }: { className?: string }) {
@@ -85,14 +87,20 @@ function TabItem({
 export function StoreShell({
   children,
   storeName = "De Silva Mini Mart",
+  allowStaff = false,
 }: {
   children: React.ReactNode;
   storeName?: string | undefined;
+  allowStaff?: boolean;
   phone?: string | null | undefined;
   email?: string | null | undefined;
   pickupInstructions?: string | null | undefined;
 }) {
   const { count } = useCart();
+  // Staff accounts are operations-only: any customer screen sends them to Orders.
+  const { blocked } = useStaffStorefrontGuard(!allowStaff);
+
+  if (blocked) return <BrandSplash message="Opening your orders board…" />;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
