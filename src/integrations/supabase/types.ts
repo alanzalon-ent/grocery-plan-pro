@@ -503,6 +503,36 @@ export type Database = {
         }
         Relationships: []
       }
+      role_change_log: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: string
+          new_role: string
+          previous_role: string
+          target_email: string | null
+          target_user_id: string
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_role: string
+          previous_role: string
+          target_email?: string | null
+          target_user_id: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_role?: string
+          previous_role?: string
+          target_email?: string | null
+          target_user_id?: string
+        }
+        Relationships: []
+      }
       store_settings: {
         Row: {
           currency: string
@@ -632,6 +662,7 @@ export type Database = {
       admin_data_quality: { Args: never; Returns: Json }
       admin_delete_products: { Args: { p_ids: string[] }; Returns: Json }
       admin_duplicate_products: { Args: never; Returns: Json }
+      admin_list_accounts: { Args: { p_search?: string }; Returns: Json }
       admin_list_allowlist: { Args: never; Returns: Json }
       admin_list_products: { Args: never; Returns: Json }
       admin_list_stores: { Args: never; Returns: Json }
@@ -644,8 +675,13 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_role_changes: { Args: never; Returns: Json }
       admin_set_allowlist_active: {
         Args: { p_active: boolean; p_id: string }
+        Returns: Json
+      }
+      admin_set_user_role: {
+        Args: { p_role: string; p_user_id: string }
         Returns: Json
       }
       admin_strong_duplicates: { Args: never; Returns: Json }
@@ -686,12 +722,14 @@ export type Database = {
       }
       has_sakada: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      is_staff: { Args: never; Returns: boolean }
       lookup_order: {
         Args: { p_mobile: string; p_order_number: string }
         Returns: Json
       }
       my_auth_status: { Args: never; Returns: Json }
       my_orders: { Args: never; Returns: Json }
+      my_role: { Args: never; Returns: string }
       my_store: { Args: never; Returns: Json }
       next_order_number: { Args: never; Returns: string }
       order_public_json: { Args: { p_order_id: string }; Returns: Json }
