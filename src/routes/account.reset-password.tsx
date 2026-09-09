@@ -48,7 +48,7 @@ function ResetPassword() {
   };
 
   return (
-    <StoreShell>
+    <StoreShell allowStaff>
       <div className="mx-auto w-full max-w-md px-4 py-14">
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <h1 className="font-display text-2xl font-700 text-primary">Set a new password</h1>
