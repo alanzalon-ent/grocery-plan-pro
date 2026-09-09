@@ -4,7 +4,7 @@ import { Bell, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { formatOrderNo } from "@/lib/format";
 import { useSession } from "@/lib/use-session";
-import { ensurePushWorker } from "@/lib/push";
+import { currentPushState, enableDevicePush, ensurePushWorker } from "@/lib/push";
 
 import {
   claimAlert,
