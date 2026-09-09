@@ -72,13 +72,16 @@ export const listOrders = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertStaff(context as Ctx);
-    const { data } = await context.supabase
+    const { data, error } = await context.supabase
       .from("orders")
       .select(
         "id, order_number, display_no, customer_name, mobile, email, notes, total_cents, status, fulfillment_method, pricing_mode, store_name_snapshot, created_at",
       )
       .order("created_at", { ascending: false })
       .limit(500);
+    // Never swallow a read failure: an empty board must mean "no orders",
+    // not "the query was rejected".
+    if (error) throw new Error(`Could not load orders: ${error.message}`);
     return { orders: data ?? [] };
   });
 
