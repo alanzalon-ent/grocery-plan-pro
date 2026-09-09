@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Bell, ChefHat, PackageCheck, ChevronRight } from "lucide-react";
-import { listOrders } from "@/lib/admin.functions";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, ChefHat, PackageCheck, ChevronRight, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { listOrders, setOrderStatus } from "@/lib/admin.functions";
 import { FALLBACK_REFETCH_MS } from "@/lib/use-realtime-orders";
 import { formatDateTime, formatOrderNo, formatPeso } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -24,8 +25,22 @@ type OrderRow = {
   store_name_snapshot?: string | null;
 };
 
-function OrderCard({ order, prominent }: { order: OrderRow; prominent?: boolean | undefined }) {
+function OrderCard({
+  order,
+  prominent,
+  acceptingId,
+  onAccept,
+}: {
+  order: OrderRow;
+  prominent?: boolean | undefined;
+  acceptingId: string | null;
+  onAccept: (order: OrderRow) => void;
+}) {
   const isSakada = (order.pricing_mode ?? "regular").toLowerCase() === "sakada";
+  const isPending = order.status === "pending";
+  const busy = acceptingId !== null;
+  const accepting = acceptingId === order.id;
+
   return (
     <div
       className={`rounded-2xl border bg-card p-4 ${
@@ -52,11 +67,40 @@ function OrderCard({ order, prominent }: { order: OrderRow; prominent?: boolean 
           </Badge>
         </div>
       </div>
-      <Button asChild className="mt-3 h-11 w-full rounded-full text-base">
-        <Link to="/admin/order/$id" params={{ id: order.id }}>
-          View details
-        </Link>
-      </Button>
+
+      {isPending ? (
+        <div className="mt-3 flex gap-2">
+          <Button
+            asChild
+            variant="outline"
+            className="h-11 min-w-0 flex-[3] rounded-full bg-card text-base"
+            disabled={busy}
+          >
+            <Link to="/admin/order/$id" params={{ id: order.id }}>
+              View details
+            </Link>
+          </Button>
+          <Button
+            className="h-11 min-w-0 flex-[2] rounded-full bg-leaf text-base text-leaf-foreground hover:bg-leaf/90"
+            disabled={busy}
+            onClick={() => onAccept(order)}
+          >
+            {accepting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" /> Accepting…
+              </>
+            ) : (
+              "Accept"
+            )}
+          </Button>
+        </div>
+      ) : (
+        <Button asChild className="mt-3 h-11 w-full rounded-full text-base">
+          <Link to="/admin/order/$id" params={{ id: order.id }}>
+            View details
+          </Link>
+        </Button>
+      )}
     </div>
   );
 }
@@ -68,6 +112,8 @@ function Section({
   empty,
   orders,
   prominent,
+  acceptingId,
+  onAccept,
 }: {
   title: string;
   icon: React.ReactNode;
@@ -75,6 +121,8 @@ function Section({
   empty: string;
   orders: OrderRow[];
   prominent?: boolean | undefined;
+  acceptingId: string | null;
+  onAccept: (order: OrderRow) => void;
 }) {
   return (
     <section>
@@ -95,7 +143,7 @@ function Section({
       ) : (
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {orders.map((o) => (
-            <OrderCard key={o.id} order={o} prominent={prominent} />
+            <OrderCard key={o.id} order={o} prominent={prominent} acceptingId={acceptingId} onAccept={onAccept} />
           ))}
         </div>
       )}
@@ -104,10 +152,39 @@ function Section({
 }
 
 function AdminOrdersBoard() {
+  const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: () => listOrders(),
     refetchInterval: FALLBACK_REFETCH_MS,
+  });
+
+  const acceptMutation = useMutation({
+    mutationFn: async (order: OrderRow) => {
+      const result = await setOrderStatus({ data: { id: order.id, status: "preparing" } });
+      if (!result.ok) throw new Error(result.error);
+    },
+    onMutate: async (order) => {
+      await queryClient.cancelQueries({ queryKey: ["admin-orders"] });
+      const previous = queryClient.getQueryData<{ orders?: OrderRow[] }>(["admin-orders"]);
+      queryClient.setQueryData<{ orders?: OrderRow[] }>(["admin-orders"], (old) =>
+        old?.orders
+          ? { ...old, orders: old.orders.map((o) => (o.id === order.id ? { ...o, status: "preparing" } : o)) }
+          : old,
+      );
+      return { previous };
+    },
+    onError: (error, _order, context) => {
+      if (context?.previous) queryClient.setQueryData(["admin-orders"], context.previous);
+      toast.error(error instanceof Error ? error.message : "Could not accept the order.");
+    },
+    onSuccess: (_result, order) => {
+      toast.success(`${formatOrderNo(order.display_no, order.order_number)} accepted and moved to Preparing.`);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+    },
   });
 
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Loading orders…</p>;
@@ -116,6 +193,8 @@ function AdminOrdersBoard() {
   const pending = orders.filter((o) => o.status === "pending");
   const preparing = orders.filter((o) => o.status === "confirmed" || o.status === "preparing");
   const ready = orders.filter((o) => o.status === "ready");
+
+  const acceptingId = acceptMutation.isPending ? acceptMutation.variables?.id ?? null : null;
 
   return (
     <div className="space-y-7 pb-10">
@@ -128,6 +207,8 @@ function AdminOrdersBoard() {
         empty="No pending orders right now."
         orders={pending}
         prominent
+        acceptingId={acceptingId}
+        onAccept={(o) => acceptMutation.mutate(o)}
       />
 
       <Section
@@ -136,6 +217,8 @@ function AdminOrdersBoard() {
         count={preparing.length}
         empty="Nothing in preparation."
         orders={preparing}
+        acceptingId={acceptingId}
+        onAccept={(o) => acceptMutation.mutate(o)}
       />
 
       <Section
@@ -144,6 +227,8 @@ function AdminOrdersBoard() {
         count={ready.length}
         empty="No orders waiting for pickup."
         orders={ready}
+        acceptingId={acceptingId}
+        onAccept={(o) => acceptMutation.mutate(o)}
       />
 
       <section className="rounded-2xl border border-border bg-muted/40 p-4">
