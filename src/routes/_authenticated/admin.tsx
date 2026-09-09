@@ -7,6 +7,7 @@ import { useAutoPrint } from "@/lib/use-printer";
 import { FALLBACK_REFETCH_MS, useRealtimeOrders } from "@/lib/use-realtime-orders";
 import { signOutEverything } from "@/lib/sign-out";
 import { StoreLogo } from "@/components/store/StoreShell";
+import { BrandSplash } from "@/components/store/BrandSplash";
 import { NotificationBell } from "@/components/store/NotificationBell";
 import { Button } from "@/components/ui/button";
 
