@@ -39,6 +39,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Store",
     items: [
+      { label: "Access management", to: "/admin/access", hint: "Set accounts as customer, staff or admin" },
       { label: "Store settings", to: "/admin/settings", hint: "Store details and admin access" },
       { label: "Completed orders", to: "/admin/completed", hint: "History and reprints" },
     ],
