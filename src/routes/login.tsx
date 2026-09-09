@@ -72,17 +72,23 @@ function friendlyError(message: string, mode: Mode): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login credentials"))
     return "Those sign-in details were not accepted. Please check and try again.";
-  if (m.includes("already registered") || m.includes("already been registered"))
-    return "That account already exists. Log in instead.";
-  if (m.includes("pwned") || m.includes("compromised"))
-    return "That password has appeared in a data breach. Please choose a different one.";
-  if (m.includes("password")) return "Your password must be at least 8 characters.";
+  if (m.includes("already registered") || m.includes("already been registered") || m.includes("already exists"))
+    return "That mobile number or email is already registered. Log in instead.";
+  if (m.includes("pwned") || m.includes("weak") || m.includes("compromised") || m.includes("easy to guess"))
+    return "That password has appeared in a data breach. Please choose a different, less common password.";
+  if (m.includes("at least") && m.includes("characters"))
+    return "Your password is too short. Please choose a longer one.";
+  if (m.includes("invalid") && m.includes("email"))
+    return "Enter a valid mobile number (09171234567) or email address.";
   if (m.includes("rate") || m.includes("too many") || m.includes("security purposes"))
     return "Too many attempts. Please wait a minute and try again.";
   if (m.includes("signups not allowed"))
     return mode === "signup" ? "New accounts are currently closed." : "Please try again.";
   return "Something went wrong. Please try again.";
 }
+
+const MIN_PASSWORD = 8;
+
 
 function LoginPage() {
   const search = Route.useSearch();
