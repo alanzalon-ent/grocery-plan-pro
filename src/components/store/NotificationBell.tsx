@@ -41,7 +41,10 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
   const [permission, setPermission] = React.useState<string>("unsupported");
   const { items, markRead } = useNotifications(user?.id, Boolean(user));
 
-  React.useEffect(() => setPermission(notificationPermission()), []);
+  React.useEffect(() => {
+    setPermission(notificationPermission());
+    primeNotificationAudio();
+  }, []);
 
   // Keep the push worker registered/updated when this device already opted in.
   React.useEffect(() => {
@@ -51,18 +54,26 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
     void ensurePushWorker();
   }, [user]);
 
-  // A tapped device notification asks the open window to move to the record.
+  // Messages from the push worker: navigation on tap, and alert dedupe.
   React.useEffect(() => {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const onMessage = (event: MessageEvent) => {
-      const data = event.data as { type?: string; route?: string } | null;
+      const data = event.data as
+        | { type?: string; route?: string; payload?: { notification_id?: string } }
+        | null;
       if (data?.type === "dsm:navigate" && data.route) {
         navigate({ to: data.route });
+      }
+      if (data?.type === "dsm:push") {
+        // The tray push already alerted this device; stop realtime doubling it.
+        const id = data.payload?.notification_id;
+        if (id) claimAlert(id);
       }
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     return () => navigator.serviceWorker.removeEventListener("message", onMessage);
   }, [navigate]);
+
 
   // In-app toast for every live event (fired once per notification id).
   React.useEffect(() => {
