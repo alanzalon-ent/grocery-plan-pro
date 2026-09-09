@@ -4,27 +4,34 @@ import { z } from "zod";
 
 type Ctx = { supabase: any; userId: string };
 
+async function currentRole(context: Ctx): Promise<"admin" | "staff" | "customer"> {
+  const { data } = await context.supabase.rpc("my_role");
+  const role = typeof data === "string" ? data : "customer";
+  return role === "admin" || role === "staff" ? role : "customer";
+}
+
 async function assertAdmin(context: Ctx) {
-  const { data, error } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (error || !data) throw new Error("Forbidden");
+  if ((await currentRole(context)) !== "admin") throw new Error("Forbidden");
+}
+
+/** Staff-level operations: allowed for staff AND admins. */
+async function assertStaff(context: Ctx) {
+  const role = await currentRole(context);
+  if (role !== "admin" && role !== "staff") throw new Error("Forbidden");
 }
 
 export const getAdminSession = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     // Grants/revokes the admin role based on the allowlist + confirmed email.
-    const { data: claimed } = await context.supabase.rpc("claim_admin_access");
-    if (typeof claimed === "boolean") {
-      return { isAdmin: claimed, userId: context.userId };
-    }
-    const { data } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    return { isAdmin: Boolean(data), userId: context.userId };
+    await context.supabase.rpc("claim_admin_access");
+    const role = await currentRole(context as Ctx);
+    return {
+      role,
+      isAdmin: role === "admin",
+      isStaff: role === "staff" || role === "admin",
+      userId: context.userId,
+    };
   });
 
 export const getDashboard = createServerFn({ method: "GET" })
@@ -64,7 +71,7 @@ export const getDashboard = createServerFn({ method: "GET" })
 export const listOrders = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context as Ctx);
+    await assertStaff(context as Ctx);
     const { data } = await context.supabase
       .from("orders")
       .select(
@@ -79,7 +86,7 @@ export const getOrderDetail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as Ctx);
+    await assertStaff(context as Ctx);
     const [order, items, history] = await Promise.all([
       context.supabase
         .from("orders")
@@ -113,7 +120,7 @@ export const setOrderStatus = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as Ctx);
+    await assertStaff(context as Ctx);
     const { error } = await context.supabase.rpc("admin_change_order_status", {
       p_order_id: data.id,
       p_next: data.status,
@@ -170,7 +177,7 @@ export type AdminProduct = {
 export const listCatalog = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context as Ctx);
+    await assertStaff(context as Ctx);
     const [products, categories] = await Promise.all([
       context.supabase.rpc("admin_list_products"),
       context.supabase
@@ -206,7 +213,7 @@ export const saveProduct = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: z.infer<typeof productSchema>) => productSchema.parse(data))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as Ctx);
+    await assertStaff(context as Ctx);
     const payload = {
       name: data.name,
       category_id: data.category_id ?? null,
@@ -243,7 +250,7 @@ export const saveCategory = createServerFn({ method: "POST" })
         .parse(data),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as Ctx);
+    await assertStaff(context as Ctx);
     if (data.id) {
       const { error } = await context.supabase
         .from("categories")
@@ -299,7 +306,7 @@ export type AdminStore = {
 export const listStores = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context as Ctx);
+    await assertStaff(context as Ctx);
     const { data } = await context.supabase.rpc("admin_list_stores");
     return { stores: (data ?? []) as unknown as AdminStore[] };
   });
@@ -316,7 +323,7 @@ export const reviewStore = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context as Ctx);
+    await assertStaff(context as Ctx);
     const { error } = await context.supabase.rpc("admin_review_store", {
       p_store_id: data.id,
       p_status: data.status as any,
@@ -655,4 +662,69 @@ export const deleteProducts = createServerFn({ method: "POST" })
       deleted: payload.deleted ?? 0,
       failed: payload.failed_ids ?? [],
     };
+  });
+
+
+export type AccountRow = {
+  user_id: string;
+  email: string | null;
+  full_name: string | null;
+  mobile: string | null;
+  label: string;
+  role: "admin" | "staff" | "customer";
+  is_self: boolean;
+  created_at: string;
+};
+
+export const listAccounts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { search?: string }) =>
+    z.object({ search: z.string().trim().max(80).optional() }).parse(data ?? {}),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const [accounts, log] = await Promise.all([
+      context.supabase.rpc("admin_list_accounts", { p_search: data.search ?? "" }),
+      context.supabase.rpc("admin_role_changes"),
+    ]);
+    return {
+      accounts: (accounts.data ?? []) as unknown as AccountRow[],
+      changes: (log.data ?? []) as unknown as Array<{
+        id: string;
+        target_email: string | null;
+        previous_role: string;
+        new_role: string;
+        created_at: string;
+        changed_by_email: string | null;
+      }>,
+    };
+  });
+
+export const setUserRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string; role: string }) =>
+    z
+      .object({ userId: z.string().uuid(), role: z.enum(["customer", "staff", "admin"]) })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { error } = await context.supabase.rpc("admin_set_user_role", {
+      p_user_id: data.userId,
+      p_role: data.role,
+    });
+    if (error) {
+      const msg = error.message ?? "";
+      if (msg.includes("CANNOT_MODIFY_SELF")) {
+        return { ok: false as const, error: "You cannot change your own role." };
+      }
+      if (msg.includes("LAST_ADMIN")) {
+        return { ok: false as const, error: "This is the last admin account and cannot be changed." };
+      }
+      if (msg.includes("NOT_FOUND")) {
+        return { ok: false as const, error: "That account no longer exists." };
+      }
+      return { ok: false as const, error: "Could not update that account's role." };
+    }
+    return { ok: true as const };
   });
