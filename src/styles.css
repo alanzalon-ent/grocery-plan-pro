@@ -188,6 +188,11 @@
   animation: pos-cart-pop 320ms ease-out;
 }
 
+@keyframes brand-splash-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pos-plus-one,
   .pos-cart-pop {
