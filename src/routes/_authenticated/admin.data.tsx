@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { AdminOnly } from "./admin";
 import {
   Select,
   SelectContent,
@@ -21,7 +22,11 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin/data")({
-  component: AdminData,
+  component: () => (
+    <AdminOnly>
+      <AdminData />
+    </AdminOnly>
+  ),
   head: () => ({
     meta: [
       { title: "Excel Import & Export | De Silva Mini Mart" },

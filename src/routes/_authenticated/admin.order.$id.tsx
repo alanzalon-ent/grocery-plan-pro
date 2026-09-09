@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Clock, Printer } from "lucide-react";
 import { cancelOrder, getOrderDetail, setOrderStatus } from "@/lib/admin.functions";
+import { useStaffRole } from "./admin";
 import { formatDateTime, formatOrderNo, formatPeso, STATUS_LABELS } from "@/lib/format";
 import { OrderStatusBadge } from "@/components/store/OrderSummary";
 import { ReceiptPreview } from "@/components/store/ReceiptPreview";
@@ -47,6 +48,7 @@ const NEXT: Record<string, { next: "preparing" | "ready" | "completed"; label: s
 };
 
 function AdminOrderDetail() {
+  const { isAdmin } = useStaffRole();
   const { id } = Route.useParams();
   const queryClient = useQueryClient();
   const { settings } = usePrinterSettings();
@@ -260,7 +262,7 @@ function AdminOrderDetail() {
             This order is {STATUS_LABELS[order.status] ?? order.status} — no further action.
           </p>
         )}
-        {step && (
+        {step && isAdmin && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button

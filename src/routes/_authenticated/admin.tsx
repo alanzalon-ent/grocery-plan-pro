@@ -1,3 +1,4 @@
+import * as React from "react";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
@@ -9,12 +10,46 @@ import { StoreLogo } from "@/components/store/StoreShell";
 import { NotificationBell } from "@/components/store/NotificationBell";
 import { Button } from "@/components/ui/button";
 
+export type StaffRole = "admin" | "staff" | "customer";
+
 const NAV = [
-  { to: "/admin", label: "Orders", exact: true },
-  { to: "/admin/products", label: "Products", exact: false },
-  { to: "/admin/stores", label: "Stores / SAKADA", exact: false },
-  { to: "/admin/menu", label: "More", exact: false },
+  { to: "/admin", label: "Orders", exact: true, adminOnly: false },
+  { to: "/admin/products", label: "Products", exact: false, adminOnly: false },
+  { to: "/admin/stores", label: "Stores / SAKADA", exact: false, adminOnly: false },
+  { to: "/admin/menu", label: "More", exact: false, adminOnly: true },
 ] as const;
+
+/** Shared role for every screen inside the operations area. */
+export function useStaffRole() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-session"],
+    queryFn: () => getAdminSession(),
+    retry: false,
+    staleTime: 30_000,
+  });
+  const role = (data?.role ?? "customer") as StaffRole;
+  return { role, isAdmin: role === "admin", isStaff: role === "staff" || role === "admin", isLoading };
+}
+
+/** Wraps admin-only screens so staff cannot reach them by deep link. */
+export function AdminOnly({ children }: { children: React.ReactNode }) {
+  const { isAdmin, isLoading } = useStaffRole();
+  if (isLoading) return <p className="text-sm text-muted-foreground">Checking your access…</p>;
+  if (!isAdmin) {
+    return (
+      <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-8 text-center">
+        <h1 className="text-lg font-700">Admin only</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          This section is available to store admins. Ask an admin if you need access.
+        </p>
+        <Button asChild variant="outline" className="mt-6 rounded-full">
+          <Link to="/admin">Back to orders</Link>
+        </Button>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
 
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -32,31 +67,27 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminLayout() {
   const navigate = useNavigate();
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin-session"],
-    queryFn: () => getAdminSession(),
-    retry: false,
-  });
+  const { role, isAdmin, isStaff, isLoading } = useStaffRole();
 
   // Auto print runs from the admin shell so it works on every admin screen.
   const { data: orderData } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: () => listOrders(),
-    enabled: Boolean(data?.isAdmin),
+    enabled: isStaff,
     refetchInterval: FALLBACK_REFETCH_MS,
   });
-  useRealtimeOrders(Boolean(data?.isAdmin));
+  useRealtimeOrders(isStaff);
   useAutoPrint(orderData?.orders as Array<{ id: string; status: string }> | undefined);
 
   if (isLoading) {
     return <div className="p-10 text-sm text-muted-foreground">Checking your access…</div>;
   }
 
-  if (!data?.isAdmin) {
+  if (!isStaff) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <div className="max-w-sm rounded-2xl border border-border bg-card p-8 text-center">
-          <h1 className="text-xl font-700">Admin access required</h1>
+          <h1 className="text-xl font-700">Staff access required</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             This account is not authorised to manage the store.
           </p>
@@ -80,7 +111,7 @@ function AdminLayout() {
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2">
             <StoreLogo className="h-9 w-9" />
-            <span className="font-display font-700 text-primary">De Silva Mini Mart — Admin</span>
+            <span className="font-display font-700 text-primary">De Silva Mini Mart — {role === "admin" ? "Admin" : "Staff"}</span>
           </Link>
           <div className="ml-auto">
             <NotificationBell audience="admin" />
@@ -98,7 +129,7 @@ function AdminLayout() {
           </Button>
         </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2">
-          {NAV.map((item) => (
+          {NAV.filter((item) => isAdmin || !item.adminOnly).map((item) => (
             <Link
               key={item.to}
               to={item.to}

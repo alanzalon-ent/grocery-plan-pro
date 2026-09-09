@@ -9,6 +9,7 @@ import { printOrderById, usePrinterSettings } from "@/lib/use-printer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminOnly } from "./admin";
 
 export const Route = createFileRoute("/_authenticated/admin/completed")({
   head: () => ({
@@ -20,7 +21,11 @@ export const Route = createFileRoute("/_authenticated/admin/completed")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: CompletedOrders,
+  component: () => (
+    <AdminOnly>
+      <CompletedOrders />
+    </AdminOnly>
+  ),
 });
 
 type OrderRow = {
