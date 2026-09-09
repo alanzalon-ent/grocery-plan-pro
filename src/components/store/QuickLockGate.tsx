@@ -39,6 +39,7 @@ export function QuickLockGate({ children }: { children: React.ReactNode }) {
     setRemaining(attemptsRemaining());
   }, [user, loading]);
 
+  if (loading) return <BrandSplash />;
   if (!locked) return <>{children}</>;
 
   const submit = async (event: React.FormEvent) => {
