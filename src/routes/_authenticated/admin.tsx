@@ -34,7 +34,7 @@ export function useStaffRole() {
 /** Wraps admin-only screens so staff cannot reach them by deep link. */
 export function AdminOnly({ children }: { children: React.ReactNode }) {
   const { isAdmin, isLoading } = useStaffRole();
-  if (isLoading) return <p className="text-sm text-muted-foreground">Checking your access…</p>;
+  if (isLoading) return <BrandSplash message="Checking your access…" fullScreen={false} />;
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-8 text-center">
