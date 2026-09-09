@@ -143,6 +143,10 @@ function AccountPage() {
           </p>
         </div>
 
+        <div className="mt-3">
+          <InviteFriends />
+        </div>
+
         <div className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           <Row
             to="/account/security"
