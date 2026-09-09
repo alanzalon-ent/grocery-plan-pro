@@ -714,7 +714,7 @@ export type Database = {
       sync_admin_roles: { Args: never; Returns: undefined }
     }
     Enums: {
-      app_role: "admin"
+      app_role: "admin" | "staff"
       order_status:
         | "pending"
         | "confirmed"
@@ -850,7 +850,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin"],
+      app_role: ["admin", "staff"],
       order_status: [
         "pending",
         "confirmed",
