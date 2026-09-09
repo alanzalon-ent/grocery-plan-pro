@@ -73,14 +73,21 @@ export const Route = createFileRoute("/api/public/push/dispatch")({
           .select("*")
           .eq("id", notificationId)
           .maybeSingle();
-        if (!notification) return new Response("ok");
+        if (!notification) {
+          console.error("[push] notification not found", notificationId);
+          return new Response("ok");
+        }
         const n = notification as unknown as NotificationRow;
 
         const { data: subs } = await supabaseAdmin
           .from("push_subscriptions")
           .select("id, endpoint, p256dh, auth")
           .eq("user_id", n.recipient_id);
-        if (!subs || subs.length === 0) return new Response("ok");
+        if (!subs || subs.length === 0) {
+          console.warn("[push] no devices subscribed for recipient", n.recipient_id, n.kind);
+          return new Response("ok");
+        }
+
 
         const vapid = {
           subject: process.env["VAPID_SUBJECT"] ?? "mailto:notifications@desilvaminimart.app",
