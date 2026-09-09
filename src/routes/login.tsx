@@ -104,6 +104,8 @@ function LoginPage() {
   const [busy, setBusy] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
   const [touched, setTouched] = React.useState({ identifier: false, password: false, name: false });
+  const [submitError, setSubmitError] = React.useState("");
+
 
   const destination = safePath(search.redirect || "/account");
   const pinAvailable = !loading && Boolean(user) && isPinEnabled();
