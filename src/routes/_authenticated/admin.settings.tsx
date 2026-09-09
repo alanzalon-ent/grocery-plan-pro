@@ -14,15 +14,35 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { AdminOnly } from "./admin";
+import { useStaffRole } from "./admin";
+import { PersonalSettings } from "@/components/store/PersonalSettings";
+import { BrandSplash } from "@/components/store/BrandSplash";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
-  component: () => (
-    <AdminOnly>
-      <AdminSettings />
-    </AdminOnly>
-  ),
+  component: SettingsScreen,
 });
+
+/**
+ * Staff see device + personal settings only. Admins additionally get the
+ * store-wide configuration below; every mutation stays admin-guarded server-side.
+ */
+function SettingsScreen() {
+  const { isAdmin, isLoading } = useStaffRole();
+  if (isLoading) return <BrandSplash message="Checking your access…" fullScreen={false} />;
+  return (
+    <div className="mx-auto max-w-2xl space-y-8">
+      <div>
+        <h1 className="font-display text-xl font-700 text-primary">Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Notifications, sound and security for this device.
+        </p>
+      </div>
+      <PersonalSettings />
+      {isAdmin && <AdminSettings />}
+    </div>
+  );
+}
+
 
 type Form = {
   store_name: string;
