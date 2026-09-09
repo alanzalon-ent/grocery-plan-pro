@@ -194,10 +194,12 @@ export function useNotifications(userId: string | null | undefined, enabled = tr
 
     if (!alert) return;
     if (seenRef.current.has(n.id)) return; // already alerted on this device
+    if (!claimAlert(n.id)) return; // a service-worker push already alerted for it
     seenRef.current.add(n.id);
     saveSeen(seenRef.current);
     playNotificationSound();
-    showSystemNotification(n);
+    void showSystemNotification(n);
+
     window.dispatchEvent(new CustomEvent("dsm:notification", { detail: n }));
   }, []);
 
