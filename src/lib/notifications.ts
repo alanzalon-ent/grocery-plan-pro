@@ -99,9 +99,23 @@ function scheduleChime(ctx: AudioContext) {
   });
 }
 
+/** Device-local preference for the in-app (foreground) chime. */
+const SOUND_KEY = "dsm.notifications.sound";
+
+export function isSoundEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  return window.localStorage.getItem(SOUND_KEY) !== "off";
+}
+
+export function setSoundEnabled(on: boolean) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(SOUND_KEY, on ? "on" : "off");
+}
+
 /** Short two-tone chime for foreground alerts (tray pushes use the OS sound). */
-export function playNotificationSound() {
+export function playNotificationSound(force = false) {
   try {
+    if (!force && !isSoundEnabled()) return;
     const ctx = audioContext();
     if (!ctx) return;
     if (ctx.state === "suspended") {
@@ -113,6 +127,7 @@ export function playNotificationSound() {
     /* audio blocked — in-app toast still fires */
   }
 }
+
 
 export function notificationPermission(): NotificationPermission | "unsupported" {
   if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
