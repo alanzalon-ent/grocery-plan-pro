@@ -73,10 +73,9 @@ function OrderCard({
           <Button
             asChild
             variant="outline"
-            className="h-11 min-w-0 flex-[3] rounded-full bg-card text-base"
-            disabled={busy}
+            className={`h-11 min-w-0 flex-[3] rounded-full bg-card text-base ${busy ? "pointer-events-none opacity-50" : ""}`}
           >
-            <Link to="/admin/order/$id" params={{ id: order.id }}>
+            <Link to="/admin/order/$id" params={{ id: order.id }} aria-disabled={busy}>
               View details
             </Link>
           </Button>
