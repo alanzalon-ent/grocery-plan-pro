@@ -367,6 +367,18 @@ function LoginPage() {
                       Avoid very common passwords — they are blocked for your safety.
                     </p>
                   )}
+                  {mode === "signin" && (
+                    <div className="mt-1 text-right">
+                      <button
+                        type="button"
+                        onClick={sendResetEmail}
+                        disabled={busy || resetSent}
+                        className="text-xs font-medium text-primary underline underline-offset-4 disabled:opacity-60"
+                      >
+                        {resetSent ? "Reset link sent — check your email" : "Forgot password?"}
+                      </button>
+                    </div>
+                  )}
                 </div>
                 {submitError && (
                   <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
