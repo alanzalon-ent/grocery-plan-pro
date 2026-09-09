@@ -142,7 +142,7 @@ function LoginPage() {
         const mobile = normalizePhMobile(form.identifier);
         const { error } = await supabase.auth.signUp({
           email,
-          password: form.password,
+          password,
           options: {
             data: {
               full_name: form.name.trim(),
@@ -151,27 +151,34 @@ function LoginPage() {
           },
         });
         if (error) {
-          toast.error(friendlyError(error.message, mode));
+          const friendly = friendlyError(error.message, mode);
+          setSubmitError(friendly);
+          toast.error(friendly);
           return;
         }
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,
-          password: form.password,
+          password,
         });
         if (signInError) {
-          toast.error(friendlyError(signInError.message, mode));
+          const friendly = friendlyError(signInError.message, mode);
+          setSubmitError(friendly);
+          toast.error(friendly);
           return;
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
-          password: form.password,
+          password,
         });
         if (error) {
-          toast.error(friendlyError(error.message, mode));
+          const friendly = friendlyError(error.message, mode);
+          setSubmitError(friendly);
+          toast.error(friendly);
           return;
         }
       }
+
 
       markUnlocked();
       const mobile = normalizePhMobile(form.identifier);
