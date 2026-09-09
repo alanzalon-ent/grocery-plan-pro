@@ -7,12 +7,15 @@ import { useSession } from "@/lib/use-session";
 import { ensurePushWorker } from "@/lib/push";
 
 import {
+  claimAlert,
   notificationHref,
   notificationPermission,
+  primeNotificationAudio,
   requestNotificationPermission,
   useNotifications,
   type AppNotification,
 } from "@/lib/notifications";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
