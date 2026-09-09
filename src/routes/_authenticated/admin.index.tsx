@@ -199,6 +199,10 @@ function AdminOrdersBoard() {
     <div className="space-y-7 pb-10">
       <h1 className="font-display text-xl font-700 text-primary">Orders</h1>
 
+      <DevicePushCard />
+
+
+
       <Section
         title="Pending"
         icon={<Bell className="size-5 text-highlight" />}
