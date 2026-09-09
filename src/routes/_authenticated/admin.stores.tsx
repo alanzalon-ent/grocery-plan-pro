@@ -2,11 +2,14 @@ import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { listStores, reviewStore, type AdminStore } from "@/lib/admin.functions";
+import { Trash2 } from "lucide-react";
+import { deleteStore, listStores, reviewStore, type AdminStore } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/format";
+import { DangerDeleteDialog } from "@/components/store/DangerDeleteDialog";
+import { useStaffRole } from "./admin";
 
 export const Route = createFileRoute("/_authenticated/admin/stores")({
   component: AdminStoresPage,
@@ -22,9 +25,27 @@ function statusClass(status: AdminStore["sakada_status"]) {
 
 function AdminStoresPage() {
   const queryClient = useQueryClient();
+  const { isAdmin } = useStaffRole();
   const { data, isLoading } = useQuery({ queryKey: ["admin-stores"], queryFn: () => listStores() });
   const [filter, setFilter] = React.useState<(typeof FILTERS)[number]>("pending");
   const [notes, setNotes] = React.useState<Record<string, string>>({});
+  const [target, setTarget] = React.useState<AdminStore | null>(null);
+
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteStore({ data: { id } }),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success("Store deleted. The customer can apply again anytime.");
+      setTarget(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin-stores"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-deletion-history"] });
+    },
+    onError: () => toast.error("Could not delete that store. Please try again."),
+  });
+
 
   const review = useMutation({
     mutationFn: (input: { id: string; status: string; note?: string }) => reviewStore({ data: input }),

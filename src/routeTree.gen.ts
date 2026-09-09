@@ -29,6 +29,7 @@ import { Route as AuthenticatedAccountStoreRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAccessRouteImport } from './routes/_authenticated/admin.access'
 import { Route as AuthenticatedAdminCompletedRouteImport } from './routes/_authenticated/admin.completed'
+import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin.customers'
 import { Route as AuthenticatedAdminDataRouteImport } from './routes/_authenticated/admin.data'
 import { Route as AuthenticatedAdminMenuRouteImport } from './routes/_authenticated/admin.menu'
 import { Route as AuthenticatedAdminPrinterRouteImport } from './routes/_authenticated/admin.printer'
@@ -144,6 +145,12 @@ const AuthenticatedAdminCompletedRoute =
     path: '/completed',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminCustomersRoute =
+  AuthenticatedAdminCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminDataRoute = AuthenticatedAdminDataRouteImport.update({
   id: '/data',
   path: '/data',
@@ -214,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/account/store': typeof AuthenticatedAccountStoreRoute
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/completed': typeof AuthenticatedAdminCompletedRoute
+  '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/data': typeof AuthenticatedAdminDataRoute
   '/admin/menu': typeof AuthenticatedAdminMenuRoute
   '/admin/printer': typeof AuthenticatedAdminPrinterRoute
@@ -243,6 +251,7 @@ export interface FileRoutesByTo {
   '/account/store': typeof AuthenticatedAccountStoreRoute
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/completed': typeof AuthenticatedAdminCompletedRoute
+  '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/data': typeof AuthenticatedAdminDataRoute
   '/admin/menu': typeof AuthenticatedAdminMenuRoute
   '/admin/printer': typeof AuthenticatedAdminPrinterRoute
@@ -275,6 +284,7 @@ export interface FileRoutesById {
   '/_authenticated/account/store': typeof AuthenticatedAccountStoreRoute
   '/_authenticated/admin/access': typeof AuthenticatedAdminAccessRoute
   '/_authenticated/admin/completed': typeof AuthenticatedAdminCompletedRoute
+  '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/_authenticated/admin/data': typeof AuthenticatedAdminDataRoute
   '/_authenticated/admin/menu': typeof AuthenticatedAdminMenuRoute
   '/_authenticated/admin/printer': typeof AuthenticatedAdminPrinterRoute
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/account/store'
     | '/admin/access'
     | '/admin/completed'
+    | '/admin/customers'
     | '/admin/data'
     | '/admin/menu'
     | '/admin/printer'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/account/store'
     | '/admin/access'
     | '/admin/completed'
+    | '/admin/customers'
     | '/admin/data'
     | '/admin/menu'
     | '/admin/printer'
@@ -367,6 +379,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account/store'
     | '/_authenticated/admin/access'
     | '/_authenticated/admin/completed'
+    | '/_authenticated/admin/customers'
     | '/_authenticated/admin/data'
     | '/_authenticated/admin/menu'
     | '/_authenticated/admin/printer'
@@ -537,6 +550,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCompletedRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/customers': {
+      id: '/_authenticated/admin/customers'
+      path: '/customers'
+      fullPath: '/admin/customers'
+      preLoaderRoute: typeof AuthenticatedAdminCustomersRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/data': {
       id: '/_authenticated/admin/data'
       path: '/data'
@@ -606,6 +626,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminAccessRoute: typeof AuthenticatedAdminAccessRoute
   AuthenticatedAdminCompletedRoute: typeof AuthenticatedAdminCompletedRoute
+  AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
   AuthenticatedAdminDataRoute: typeof AuthenticatedAdminDataRoute
   AuthenticatedAdminMenuRoute: typeof AuthenticatedAdminMenuRoute
   AuthenticatedAdminPrinterRoute: typeof AuthenticatedAdminPrinterRoute
@@ -620,6 +641,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminAccessRoute: AuthenticatedAdminAccessRoute,
   AuthenticatedAdminCompletedRoute: AuthenticatedAdminCompletedRoute,
+  AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
   AuthenticatedAdminDataRoute: AuthenticatedAdminDataRoute,
   AuthenticatedAdminMenuRoute: AuthenticatedAdminMenuRoute,
   AuthenticatedAdminPrinterRoute: AuthenticatedAdminPrinterRoute,
