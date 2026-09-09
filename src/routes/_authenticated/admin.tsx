@@ -7,6 +7,7 @@ import { useAutoPrint } from "@/lib/use-printer";
 import { FALLBACK_REFETCH_MS, useRealtimeOrders } from "@/lib/use-realtime-orders";
 import { signOutEverything } from "@/lib/sign-out";
 import { StoreLogo } from "@/components/store/StoreShell";
+import { BrandSplash } from "@/components/store/BrandSplash";
 import { NotificationBell } from "@/components/store/NotificationBell";
 import { Button } from "@/components/ui/button";
 
@@ -34,7 +35,7 @@ export function useStaffRole() {
 /** Wraps admin-only screens so staff cannot reach them by deep link. */
 export function AdminOnly({ children }: { children: React.ReactNode }) {
   const { isAdmin, isLoading } = useStaffRole();
-  if (isLoading) return <p className="text-sm text-muted-foreground">Checking your access…</p>;
+  if (isLoading) return <BrandSplash message="Checking your access…" fullScreen={false} />;
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-border bg-card p-8 text-center">
@@ -80,7 +81,7 @@ function AdminLayout() {
   useAutoPrint(orderData?.orders as Array<{ id: string; status: string }> | undefined);
 
   if (isLoading) {
-    return <div className="p-10 text-sm text-muted-foreground">Checking your access…</div>;
+    return <BrandSplash message="Checking your access…" />;
   }
 
   if (!isStaff) {

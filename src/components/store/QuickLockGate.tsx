@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StoreLogo } from "@/components/store/StoreShell";
 
+
 /**
  * Device lock screen. It never authenticates: it only reveals the app for a
  * Supabase session that already exists on this device.
