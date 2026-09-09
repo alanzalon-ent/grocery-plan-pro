@@ -143,7 +143,9 @@ export const Route = createFileRoute("/api/public/push/dispatch")({
               continue;
             }
             if (!response.ok) {
+              console.error("[push] endpoint rejected", response.status, await response.text());
               await supabaseAdmin
+
                 .from("push_deliveries")
                 .update({ status: "failed", detail: `HTTP ${response.status}` })
                 .eq("notification_id", n.id)
@@ -162,7 +164,9 @@ export const Route = createFileRoute("/api/public/push/dispatch")({
               .update({ last_success_at: new Date().toISOString(), failure_count: 0 })
               .eq("id", sub.id);
           } catch (error) {
+            console.error("[push] send failed", error);
             await supabaseAdmin
+
               .from("push_deliveries")
               .update({
                 status: "failed",
