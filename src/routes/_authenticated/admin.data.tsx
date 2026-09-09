@@ -200,7 +200,9 @@ function AdminData() {
     }
     let table: any[][];
     try {
+      const XLSX = await xlsx();
       const book = XLSX.read(await file.arrayBuffer(), { type: "array" });
+
       const sheetName = book.SheetNames[0];
       const sheet = sheetName ? book.Sheets[sheetName] : undefined;
       if (!sheet) {
