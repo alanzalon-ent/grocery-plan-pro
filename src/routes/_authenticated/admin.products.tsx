@@ -42,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useStaffRole } from "./admin";
 
 export const Route = createFileRoute("/_authenticated/admin/products")({
   component: AdminProducts,
@@ -75,6 +76,7 @@ function formatDate(value?: string | null) {
 }
 
 function AdminProducts() {
+  const { isAdmin } = useStaffRole();
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["admin-catalog"], queryFn: () => listCatalog() });
   const [term, setTerm] = React.useState("");
@@ -175,8 +177,8 @@ function AdminProducts() {
       <Tabs defaultValue="products" className="mt-6">
         <TabsList className="flex-wrap">
           <TabsTrigger value="products">Products</TabsTrigger>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
-          <TabsTrigger value="duplicates">Review duplicates</TabsTrigger>
+          {isAdmin && <TabsTrigger value="categories">Categories</TabsTrigger>}
+          {isAdmin && <TabsTrigger value="duplicates">Review duplicates</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="products" className="mt-4">
@@ -277,20 +279,22 @@ function AdminProducts() {
                             >
                               Edit
                             </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="text-destructive"
-                              onClick={() =>
-                                setDeleteTarget({
-                                  ids: [product.id],
-                                  names: [product.name],
-                                  single: product,
-                                })
-                              }
-                            >
-                              Delete
-                            </Button>
+                            {isAdmin && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-destructive"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    ids: [product.id],
+                                    names: [product.name],
+                                    single: product,
+                                  })
+                                }
+                              >
+                                Delete
+                              </Button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -302,19 +306,23 @@ function AdminProducts() {
           )}
         </TabsContent>
 
-        <TabsContent value="categories" className="mt-4">
-          <CategoryManager categories={categories} onChanged={refresh} />
-        </TabsContent>
+        {isAdmin && (
+          <TabsContent value="categories" className="mt-4">
+            <CategoryManager categories={categories} onChanged={refresh} />
+          </TabsContent>
+        )}
 
-        <TabsContent value="duplicates" className="mt-4">
-          <DuplicateReview
-            onDelete={(ids, names) => setDeleteTarget({ ids, names })}
-            busy={remove.isPending}
-          />
-        </TabsContent>
+        {isAdmin && (
+          <TabsContent value="duplicates" className="mt-4">
+            <DuplicateReview
+              onDelete={(ids, names) => setDeleteTarget({ ids, names })}
+              busy={remove.isPending}
+            />
+          </TabsContent>
+        )}
       </Tabs>
 
-      {selected.length > 0 && (
+      {isAdmin && selected.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur">
           <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2">
             <span className="text-sm">{selected.length} selected</span>
