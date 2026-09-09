@@ -5,7 +5,8 @@ import { LOGO_URL } from "@/lib/brand";
 import { useCart } from "@/lib/cart";
 import { useSession } from "@/lib/use-session";
 import { useQuery } from "@tanstack/react-query";
-import { getAdminSession } from "@/lib/admin.functions";
+import { adminSessionQuery } from "@/lib/admin-session-query";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { NotificationBell } from "@/components/store/NotificationBell";
@@ -28,14 +29,10 @@ export function StoreLogo({ className = "h-9 w-9" }: { className?: string }) {
 
 function AdminShortcut() {
   const { user } = useSession();
-  const { data } = useQuery({
-    queryKey: ["admin-session", user?.id ?? "none"],
-    queryFn: () => getAdminSession(),
-    enabled: Boolean(user),
-    retry: false,
-  });
+  const { data } = useQuery({ ...adminSessionQuery, enabled: Boolean(user) });
   // Only admins may switch between shopping and operations; staff are operations-only.
   if (!user || !data?.isAdmin) return null;
+
   return (
     <Button asChild variant="outline" size="sm" className="rounded-full">
       <Link to="/admin">Admin</Link>

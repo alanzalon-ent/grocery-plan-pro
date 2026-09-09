@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { getAdminSession } from "@/lib/admin.functions";
+import { adminSessionQuery } from "@/lib/admin-session-query";
 import { useSession } from "@/lib/use-session";
 
 /**
@@ -12,13 +12,8 @@ import { useSession } from "@/lib/use-session";
 export function useStaffStorefrontGuard(active = true) {
   const navigate = useNavigate();
   const { user, loading } = useSession();
-  const { data } = useQuery({
-    queryKey: ["admin-session", user?.id ?? "none"],
-    queryFn: () => getAdminSession(),
-    enabled: active && Boolean(user),
-    retry: false,
-    staleTime: 30_000,
-  });
+  const { data } = useQuery({ ...adminSessionQuery, enabled: active && Boolean(user) });
+
 
   const staffOnly = data?.role === "staff";
 
