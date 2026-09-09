@@ -16,8 +16,23 @@ self.addEventListener("install", () => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    (async () => {
+      // No app-shell cache is used, but evict anything a previous worker left
+      // behind so old branding can never be served from cache storage.
+      try {
+        const names = await caches.keys();
+        await Promise.allSettled(
+          names.filter((n) => n.startsWith("dsm-")).map((n) => caches.delete(n)),
+        );
+      } catch {
+        /* cache storage unavailable — push still works */
+      }
+      await self.clients.claim();
+    })(),
+  );
 });
+
 
 self.addEventListener("push", (event) => {
   let payload = {};
