@@ -108,6 +108,7 @@ export const getOrderDetail = createServerFn({ method: "POST" })
         .eq("order_id", data.id)
         .order("created_at"),
     ]);
+    if (order.error) throw new Error(`Could not load this order: ${order.error.message}`);
     return { order: order.data, items: items.data ?? [], history: history.data ?? [] };
   });
 
