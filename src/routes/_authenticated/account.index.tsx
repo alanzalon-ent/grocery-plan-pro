@@ -7,6 +7,7 @@ import { getMyProfile, updateMyProfile } from "@/lib/account.functions";
 import { getMyStore } from "@/lib/store-account.functions";
 import { signOutEverything } from "@/lib/sign-out";
 import { StoreShell } from "@/components/store/StoreShell";
+import { InviteFriends } from "@/components/store/InviteFriends";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
