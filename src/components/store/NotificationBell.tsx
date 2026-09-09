@@ -46,13 +46,19 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
     primeNotificationAudio();
   }, []);
 
-  // Keep the push worker registered/updated when this device already opted in.
+  // Keep the push worker registered/updated when this device already opted in,
+  // and silently restore a subscription that expired or was dropped by the browser.
   React.useEffect(() => {
     if (!user) return;
     if (typeof window === "undefined" || !("Notification" in window)) return;
     if (Notification.permission !== "granted") return;
-    void ensurePushWorker();
+    void (async () => {
+      await ensurePushWorker();
+      const state = await currentPushState();
+      if (state === "disabled") await enableDevicePush();
+    })();
   }, [user]);
+
 
   // Messages from the push worker: navigation on tap, and alert dedupe.
   React.useEffect(() => {
