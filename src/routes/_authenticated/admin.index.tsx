@@ -7,7 +7,7 @@ import { FALLBACK_REFETCH_MS } from "@/lib/use-realtime-orders";
 import { formatDateTime, formatOrderNo, formatPeso } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DevicePushCard } from "@/components/store/DevicePushCard";
+
 
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -201,7 +201,7 @@ function AdminOrdersBoard() {
     <div className="space-y-7 pb-10">
       <h1 className="font-display text-xl font-700 text-primary">Orders</h1>
 
-      <DevicePushCard />
+
 
 
 

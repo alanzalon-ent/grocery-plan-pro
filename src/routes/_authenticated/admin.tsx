@@ -17,7 +17,9 @@ const NAV = [
   { to: "/admin", label: "Orders", exact: true, adminOnly: false },
   { to: "/admin/products", label: "Products", exact: false, adminOnly: false },
   { to: "/admin/stores", label: "Stores / SAKADA", exact: false, adminOnly: false },
+  { to: "/admin/settings", label: "Settings", exact: false, adminOnly: false },
   { to: "/admin/menu", label: "More", exact: false, adminOnly: true },
+
 ] as const;
 
 /** Shared role for every screen inside the operations area. */
