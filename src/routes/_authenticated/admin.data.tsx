@@ -76,13 +76,23 @@ type Preview = {
   existingCount: number;
 };
 
-function writeSheet(rows: Record<string, unknown>[], filename: string) {
+/**
+ * The Excel library is only needed when an admin actually exports or imports,
+ * so it is loaded on demand instead of shipping in the page bundle.
+ */
+async function xlsx() {
+  return await import("xlsx");
+}
+
+async function writeSheet(rows: Record<string, unknown>[], filename: string) {
+  const XLSX = await xlsx();
   const sheet = XLSX.utils.json_to_sheet(rows, { header: [...HEADERS] });
   sheet["!cols"] = HEADERS.map((h) => ({ wch: Math.max(12, h.length + 4) }));
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, "Products");
   XLSX.writeFile(book, filename);
 }
+
 
 function num(value: unknown): number | null {
   if (value === null || value === undefined || String(value).trim() === "") return null;
