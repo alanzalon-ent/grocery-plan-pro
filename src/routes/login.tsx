@@ -58,10 +58,12 @@ function safePath(path: string) {
 
 /** Admins land on the merchant terminal unless a specific page was requested. */
 async function resolveDestination(requested: string, fallback: string) {
-  if (requested) return fallback;
+  if (requested.startsWith("/admin")) return requested;
   try {
     const session = await getAdminSession();
-    if (session?.isAdmin) return "/admin";
+    // Staff are operations-only, so they always land on the Orders board.
+    if (session?.role === "staff") return "/admin";
+    if (session?.isAdmin && !requested) return "/admin";
   } catch {
     /* not an admin — stay on the customer path */
   }
@@ -253,7 +255,7 @@ function LoginPage() {
   };
 
   return (
-    <StoreShell>
+    <StoreShell allowStaff>
       <div className="mx-auto w-full max-w-md px-4 py-10">
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
           <div className="flex flex-col items-center text-center">

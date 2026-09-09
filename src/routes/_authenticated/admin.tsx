@@ -112,7 +112,8 @@ function AdminLayout() {
     <div className="min-h-screen bg-accent/30">
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2">
+          {/* Staff stay in operations; only admins can hop back to the storefront. */}
+          <Link to={isAdmin ? "/" : "/admin"} className="flex items-center gap-2">
             <StoreLogo className="h-9 w-9" />
             <span className="font-display font-700 text-primary">De Silva Mini Mart — {role === "admin" ? "Admin" : "Staff"}</span>
           </Link>
