@@ -63,7 +63,7 @@ async function resolveDestination(requested: string, fallback: string) {
     const session = await getAdminSession();
     // Staff are operations-only, so they always land on the Orders board.
     if (session?.role === "staff") return "/admin";
-    if (session?.isAdmin) return "/admin";
+    if (session?.isAdmin && !requested) return "/admin";
   } catch {
     /* not an admin — stay on the customer path */
   }
