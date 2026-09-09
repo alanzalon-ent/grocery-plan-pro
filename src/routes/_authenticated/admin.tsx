@@ -80,7 +80,7 @@ function AdminLayout() {
   useAutoPrint(orderData?.orders as Array<{ id: string; status: string }> | undefined);
 
   if (isLoading) {
-    return <div className="p-10 text-sm text-muted-foreground">Checking your access…</div>;
+    return <BrandSplash message="Checking your access…" />;
   }
 
   if (!isStaff) {
