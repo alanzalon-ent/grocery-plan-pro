@@ -73,14 +73,21 @@ export const Route = createFileRoute("/api/public/push/dispatch")({
           .select("*")
           .eq("id", notificationId)
           .maybeSingle();
-        if (!notification) return new Response("ok");
+        if (!notification) {
+          console.error("[push] notification not found", notificationId);
+          return new Response("ok");
+        }
         const n = notification as unknown as NotificationRow;
 
         const { data: subs } = await supabaseAdmin
           .from("push_subscriptions")
           .select("id, endpoint, p256dh, auth")
           .eq("user_id", n.recipient_id);
-        if (!subs || subs.length === 0) return new Response("ok");
+        if (!subs || subs.length === 0) {
+          console.warn("[push] no devices subscribed for recipient", n.recipient_id, n.kind);
+          return new Response("ok");
+        }
+
 
         const vapid = {
           subject: process.env["VAPID_SUBJECT"] ?? "mailto:notifications@desilvaminimart.app",
@@ -136,7 +143,9 @@ export const Route = createFileRoute("/api/public/push/dispatch")({
               continue;
             }
             if (!response.ok) {
+              console.error("[push] endpoint rejected", response.status, await response.text());
               await supabaseAdmin
+
                 .from("push_deliveries")
                 .update({ status: "failed", detail: `HTTP ${response.status}` })
                 .eq("notification_id", n.id)
@@ -155,7 +164,9 @@ export const Route = createFileRoute("/api/public/push/dispatch")({
               .update({ last_success_at: new Date().toISOString(), failure_count: 0 })
               .eq("id", sub.id);
           } catch (error) {
+            console.error("[push] send failed", error);
             await supabaseAdmin
+
               .from("push_deliveries")
               .update({
                 status: "failed",

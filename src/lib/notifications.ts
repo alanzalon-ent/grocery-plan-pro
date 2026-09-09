@@ -51,30 +51,64 @@ function saveSeen(seen: Set<string>) {
 }
 
 let audioCtx: AudioContext | null = null;
+let audioUnlocked = false;
 
-/** Short two-tone chime, no asset download, only when the browser allows audio. */
+function audioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const Ctor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  audioCtx = audioCtx ?? new Ctor();
+  return audioCtx;
+}
+
+/**
+ * Android/Chrome keeps an AudioContext suspended until the page has seen a real
+ * gesture. Admin devices often sit idle on the order board, so the chime was
+ * scheduled into a suspended context and never played. Unlock on first touch.
+ */
+export function primeNotificationAudio() {
+  if (typeof window === "undefined" || audioUnlocked) return;
+  const unlock = () => {
+    audioUnlocked = true;
+    const ctx = audioContext();
+    if (ctx && ctx.state === "suspended") void ctx.resume();
+    window.removeEventListener("pointerdown", unlock);
+    window.removeEventListener("keydown", unlock);
+    window.removeEventListener("touchstart", unlock);
+  };
+  window.addEventListener("pointerdown", unlock, { passive: true });
+  window.addEventListener("keydown", unlock);
+  window.addEventListener("touchstart", unlock, { passive: true });
+}
+
+function scheduleChime(ctx: AudioContext) {
+  const now = ctx.currentTime;
+  [880, 1320].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, now + i * 0.16);
+    gain.gain.exponentialRampToValueAtTime(0.25, now + i * 0.16 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.16 + 0.15);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now + i * 0.16);
+    osc.stop(now + i * 0.16 + 0.18);
+  });
+}
+
+/** Short two-tone chime for foreground alerts (tray pushes use the OS sound). */
 export function playNotificationSound() {
-  if (typeof window === "undefined") return;
   try {
-    const Ctor =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
-    audioCtx = audioCtx ?? new Ctor();
-    if (audioCtx.state === "suspended") void audioCtx.resume();
-    const now = audioCtx.currentTime;
-    [880, 1320].forEach((freq, i) => {
-      const osc = audioCtx!.createOscillator();
-      const gain = audioCtx!.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, now + i * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.25, now + i * 0.16 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.16 + 0.15);
-      osc.connect(gain).connect(audioCtx!.destination);
-      osc.start(now + i * 0.16);
-      osc.stop(now + i * 0.16 + 0.18);
-    });
+    const ctx = audioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended") {
+      void ctx.resume().then(() => scheduleChime(ctx)).catch(() => undefined);
+      return;
+    }
+    scheduleChime(ctx);
   } catch {
     /* audio blocked — in-app toast still fires */
   }
@@ -90,15 +124,43 @@ export async function requestNotificationPermission() {
   return Notification.requestPermission();
 }
 
-function showSystemNotification(n: AppNotification) {
+/** One alert per notification id per tab, shared by realtime and service-worker push. */
+const alerted = new Set<string>();
+export function claimAlert(id: string): boolean {
+  if (!id || alerted.has(id)) return false;
+  alerted.add(id);
+  return true;
+}
+
+/**
+ * Foreground tray notification. Installed Android PWAs reject `new Notification()`,
+ * so the service-worker registration is used whenever one is available. Skipped
+ * entirely when this device has a push subscription — the server push already
+ * produced a real tray entry and we must not duplicate it.
+ */
+async function showSystemNotification(n: AppNotification) {
   if (typeof window === "undefined" || !("Notification" in window)) return;
   if (Notification.permission !== "granted") return;
   try {
+    if ("serviceWorker" in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration("/sw.js");
+      const subscription = await registration?.pushManager.getSubscription();
+      if (subscription) return; // server push handles the tray entry
+      if (registration) {
+        await registration.showNotification(n.title, {
+          body: n.body,
+          icon: "/app-icon-192.png",
+          badge: "/app-icon-64.png",
+          tag: n.id,
+          data: { route: notificationHref(n) },
+        });
+        return;
+      }
+    }
     const sys = new Notification(n.title, {
       body: n.body,
-      icon: "/favicon.png",
+      icon: "/app-icon-192.png",
       tag: n.id,
-
     });
     sys.onclick = () => {
       window.focus();
@@ -108,6 +170,7 @@ function showSystemNotification(n: AppNotification) {
     /* system notifications unavailable */
   }
 }
+
 
 export function notificationHref(n: AppNotification): string {
   if (n.kind === "sakada_application") {
@@ -131,10 +194,12 @@ export function useNotifications(userId: string | null | undefined, enabled = tr
 
     if (!alert) return;
     if (seenRef.current.has(n.id)) return; // already alerted on this device
+    if (!claimAlert(n.id)) return; // a service-worker push already alerted for it
     seenRef.current.add(n.id);
     saveSeen(seenRef.current);
     playNotificationSound();
-    showSystemNotification(n);
+    void showSystemNotification(n);
+
     window.dispatchEvent(new CustomEvent("dsm:notification", { detail: n }));
   }, []);
 

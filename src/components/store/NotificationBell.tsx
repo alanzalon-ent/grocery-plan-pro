@@ -4,15 +4,18 @@ import { Bell, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { formatOrderNo } from "@/lib/format";
 import { useSession } from "@/lib/use-session";
-import { ensurePushWorker } from "@/lib/push";
+import { currentPushState, enableDevicePush, ensurePushWorker } from "@/lib/push";
 
 import {
+  claimAlert,
   notificationHref,
   notificationPermission,
+  primeNotificationAudio,
   requestNotificationPermission,
   useNotifications,
   type AppNotification,
 } from "@/lib/notifications";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -38,28 +41,45 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
   const [permission, setPermission] = React.useState<string>("unsupported");
   const { items, markRead } = useNotifications(user?.id, Boolean(user));
 
-  React.useEffect(() => setPermission(notificationPermission()), []);
+  React.useEffect(() => {
+    setPermission(notificationPermission());
+    primeNotificationAudio();
+  }, []);
 
-  // Keep the push worker registered/updated when this device already opted in.
+  // Keep the push worker registered/updated when this device already opted in,
+  // and silently restore a subscription that expired or was dropped by the browser.
   React.useEffect(() => {
     if (!user) return;
     if (typeof window === "undefined" || !("Notification" in window)) return;
     if (Notification.permission !== "granted") return;
-    void ensurePushWorker();
+    void (async () => {
+      await ensurePushWorker();
+      const state = await currentPushState();
+      if (state === "disabled") await enableDevicePush();
+    })();
   }, [user]);
 
-  // A tapped device notification asks the open window to move to the record.
+
+  // Messages from the push worker: navigation on tap, and alert dedupe.
   React.useEffect(() => {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const onMessage = (event: MessageEvent) => {
-      const data = event.data as { type?: string; route?: string } | null;
+      const data = event.data as
+        | { type?: string; route?: string; payload?: { notification_id?: string } }
+        | null;
       if (data?.type === "dsm:navigate" && data.route) {
         navigate({ to: data.route });
+      }
+      if (data?.type === "dsm:push") {
+        // The tray push already alerted this device; stop realtime doubling it.
+        const id = data.payload?.notification_id;
+        if (id) claimAlert(id);
       }
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     return () => navigator.serviceWorker.removeEventListener("message", onMessage);
   }, [navigate]);
+
 
   // In-app toast for every live event (fired once per notification id).
   React.useEffect(() => {
