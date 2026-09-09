@@ -143,11 +143,46 @@ function AdminStoresPage() {
                         : s}
                     </Button>
                   ))}
+                {isAdmin && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="ml-auto gap-1.5 rounded-full text-destructive"
+                    aria-label={`Delete ${store.store_name}`}
+                    disabled={remove.isPending}
+                    onClick={() => setTarget(store)}
+                  >
+                    <Trash2 className="size-4" /> Delete
+                  </Button>
+                )}
               </div>
             </div>
           ))}
         </div>
       )}
+
+      <DangerDeleteDialog
+        open={Boolean(target)}
+        onOpenChange={(open) => {
+          if (!open) setTarget(null);
+        }}
+        title="Delete this store application?"
+        targetName={target ? `${target.store_name}${target.owner_name ? ` · ${target.owner_name}` : ""}` : ""}
+        description={
+          <p>
+            The store record and its SAKADA approval will be removed right away, so this customer
+            goes back to regular pricing and can submit a new application. Their login account stays,
+            and past orders keep the store name saved on the receipt.
+          </p>
+        }
+        confirmLabel="Delete store"
+        busy={remove.isPending}
+        onConfirm={() => {
+          if (!target || remove.isPending) return;
+          remove.mutate(target.id);
+        }}
+      />
     </div>
   );
 }
+
