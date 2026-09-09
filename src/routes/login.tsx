@@ -268,43 +268,88 @@ function LoginPage() {
                 Use your mobile number or email with your password. Browsing stays open to everyone.
               </p>
 
-              <form className="mt-6 space-y-4" onSubmit={submitCredentials}>
+              <form className="mt-6 space-y-4" onSubmit={submitCredentials} noValidate>
                 {mode === "signup" && (
                   <div>
                     <Label htmlFor="l-name">Full name</Label>
                     <Input
                       id="l-name"
-                      required
                       autoComplete="name"
                       value={form.name}
+                      aria-invalid={touched.name && !nameOk}
+                      onBlur={() => setTouched((t) => ({ ...t, name: true }))}
                       onChange={(e) => setForm({ ...form, name: e.target.value })}
                       placeholder="Juan Dela Cruz"
                     />
+                    {touched.name && !nameOk && (
+                      <p className="mt-1 text-xs text-destructive">Please enter your full name.</p>
+                    )}
                   </div>
                 )}
                 <div>
                   <Label htmlFor="l-id">Mobile number or email</Label>
                   <Input
                     id="l-id"
-                    required
                     autoComplete="username"
+                    inputMode="text"
                     value={form.identifier}
+                    aria-invalid={touched.identifier && !identifierOk}
+                    onBlur={() => setTouched((t) => ({ ...t, identifier: true }))}
                     onChange={(e) => setForm({ ...form, identifier: e.target.value })}
                     placeholder="09171234567"
                   />
+                  {touched.identifier && !identifierOk && (
+                    <p className="mt-1 text-xs text-destructive">
+                      Enter a mobile number like 09171234567, or your email address.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="l-password">Password</Label>
-                  <Input
-                    id="l-password"
-                    type="password"
-                    required
-                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  />
+                  <div className="relative">
+                    <Input
+                      id="l-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                      value={form.password}
+                      className="pr-12"
+                      aria-invalid={touched.password && !passwordOk}
+                      aria-describedby="l-password-help"
+                      onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+                      onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted-foreground"
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
+                  <p
+                    id="l-password-help"
+                    className={`mt-1 text-xs ${passwordOk ? "text-primary" : "text-muted-foreground"}`}
+                  >
+                    {passwordOk ? "✓ " : ""}At least {MIN_PASSWORD} characters ({passwordLength}/{MIN_PASSWORD})
+                  </p>
+                  {mode === "signup" && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Avoid very common passwords — they are blocked for your safety.
+                    </p>
+                  )}
                 </div>
-                <Button type="submit" className="w-full rounded-full" disabled={busy}>
+                {submitError && (
+                  <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                    {submitError}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  className="w-full rounded-full"
+                  disabled={!canSubmit}
+                  aria-busy={busy}
+                >
                   {busy
                     ? mode === "signin"
                       ? "Logging in…"
@@ -314,6 +359,7 @@ function LoginPage() {
                       : "Create account"}
                 </Button>
               </form>
+
 
               <div className="mt-5 text-center text-sm">
                 <button
