@@ -366,7 +366,11 @@ function LoginPage() {
                 <button
                   type="button"
                   className="text-primary underline underline-offset-4"
-                  onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+                  onClick={() => {
+                    setSubmitError("");
+                    setTouched({ identifier: false, password: false, name: false });
+                    setMode(mode === "signin" ? "signup" : "signin");
+                  }}
                 >
                   {mode === "signin" ? "Create an account" : "I already have an account"}
                 </button>
