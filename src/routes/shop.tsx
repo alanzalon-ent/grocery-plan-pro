@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { storefrontQuery } from "@/lib/storefront-query";
 import { StoreShell } from "@/components/store/StoreShell";
 import { ProductMenu } from "@/components/store/ProductMenu";
+import { ServiceNotice } from "@/components/store/ServiceNotice";
 
 type ShopSearch = { q: string; category: string; sort?: string };
 
@@ -60,6 +61,7 @@ function Shop() {
   return (
     <StoreShell storeName={data.settings?.store_name}>
       <h1 className="sr-only">Shop groceries</h1>
+      <ServiceNotice variant="full" />
       <ProductMenu
         initialProducts={data.products}
         initialTotal={data.total}

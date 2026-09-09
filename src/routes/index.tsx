@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { storefrontQuery } from "@/lib/storefront-query";
 import { StoreShell } from "@/components/store/StoreShell";
 import { ProductMenu } from "@/components/store/ProductMenu";
+import { ServiceNotice } from "@/components/store/ServiceNotice";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(storefrontQuery),
@@ -55,6 +56,7 @@ function Home() {
   return (
     <StoreShell storeName={data.settings?.store_name}>
       <h1 className="sr-only">Order groceries from De Silva Mini Mart</h1>
+      <ServiceNotice variant="full" />
       <ProductMenu
         initialProducts={data.products}
         initialTotal={data.total}

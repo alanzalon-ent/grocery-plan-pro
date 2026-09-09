@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatPeso } from "@/lib/format";
 import { useCart } from "@/lib/cart";
 import { useCartPricing } from "@/lib/use-catalog";
+import { ServiceNotice } from "@/components/store/ServiceNotice";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -38,6 +39,10 @@ function CartPage() {
     >
       <div className="mx-auto max-w-4xl px-4 py-10">
         <h1 className="text-3xl font-700 text-primary">Your basket</h1>
+
+        <div className="mt-3">
+          <ServiceNotice variant="compact" />
+        </div>
 
         {sakadaActive && myStore && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-highlight/40 bg-highlight/10 px-3 py-2 text-sm">

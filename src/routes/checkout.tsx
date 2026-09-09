@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatPeso } from "@/lib/format";
 import { useCart } from "@/lib/cart";
 import { useCartPricing } from "@/lib/use-catalog";
+import { ServiceNotice } from "@/components/store/ServiceNotice";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -181,6 +182,10 @@ function Checkout() {
         <p className="mt-1 text-sm text-muted-foreground">
           We'll prepare your basket and hold it at the counter under your account.
         </p>
+
+        <div className="mt-3">
+          <ServiceNotice variant="compact" />
+        </div>
 
         {myStore && (
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm">
