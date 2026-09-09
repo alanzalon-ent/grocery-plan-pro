@@ -164,8 +164,8 @@ async function showSystemNotification(n: AppNotification) {
       if (registration) {
         await registration.showNotification(n.title, {
           body: n.body,
-          icon: "/app-icon-192.png",
-          badge: "/app-icon-64.png",
+          icon: "/app-icon-192.png?v=3",
+          badge: "/app-icon-64.png?v=3",
           tag: n.id,
           data: { route: notificationHref(n) },
         });
@@ -174,7 +174,7 @@ async function showSystemNotification(n: AppNotification) {
     }
     const sys = new Notification(n.title, {
       body: n.body,
-      icon: "/app-icon-192.png",
+      icon: "/app-icon-192.png?v=3",
       tag: n.id,
     });
     sys.onclick = () => {
