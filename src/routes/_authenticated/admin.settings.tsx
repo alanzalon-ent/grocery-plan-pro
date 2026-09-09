@@ -111,11 +111,12 @@ function AdminSettings() {
   });
 
   return (
-    <div className="max-w-2xl">
-      <h1 className="text-2xl font-700 text-primary">Store settings</h1>
+    <div className="max-w-2xl border-t border-border pt-8">
+      <h2 className="font-display text-xl font-700 text-primary">Store & system settings</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Only the details below are shown to customers on the storefront.
+        Admin only. Only the details below are shown to customers on the storefront.
       </p>
+
 
 
       <form
