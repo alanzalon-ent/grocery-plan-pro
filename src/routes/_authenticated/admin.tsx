@@ -2,7 +2,9 @@ import * as React from "react";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
-import { getAdminSession, listOrders } from "@/lib/admin.functions";
+import { listOrders } from "@/lib/admin.functions";
+import { adminSessionQuery } from "@/lib/admin-session-query";
+
 import { useAutoPrint } from "@/lib/use-printer";
 import { FALLBACK_REFETCH_MS, useRealtimeOrders } from "@/lib/use-realtime-orders";
 import { signOutEverything } from "@/lib/sign-out";
@@ -24,15 +26,11 @@ const NAV = [
 
 /** Shared role for every screen inside the operations area. */
 export function useStaffRole() {
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin-session"],
-    queryFn: () => getAdminSession(),
-    retry: false,
-    staleTime: 30_000,
-  });
+  const { data, isLoading } = useQuery(adminSessionQuery);
   const role = (data?.role ?? "customer") as StaffRole;
   return { role, isAdmin: role === "admin", isStaff: role === "staff" || role === "admin", isLoading };
 }
+
 
 /** Wraps admin-only screens so staff cannot reach them by deep link. */
 export function AdminOnly({ children }: { children: React.ReactNode }) {

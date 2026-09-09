@@ -25,10 +25,15 @@ function Thumb({ product, className }: { product: PublicProduct; className: stri
         src={product.image_url}
         alt={product.name}
         loading="lazy"
+        decoding="async"
+        width={160}
+        height={160}
+        sizes="(min-width: 640px) 160px, 96px"
         className="h-full w-full object-cover"
       />
     </div>
   );
+
 }
 
 function SakadaBadge() {
