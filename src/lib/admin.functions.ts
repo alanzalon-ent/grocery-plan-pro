@@ -732,3 +732,76 @@ export const setUserRole = createServerFn({ method: "POST" })
     }
     return { ok: true as const };
   });
+
+export type DeletionLogRow = {
+  id: string;
+  actor_email: string | null;
+  target_type: string;
+  target_label: string | null;
+  action: string;
+  created_at: string;
+};
+
+export const listDeletionHistory = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context as Ctx);
+    const { data } = await context.supabase.rpc("admin_deletion_history");
+    return { entries: (data ?? []) as unknown as DeletionLogRow[] };
+  });
+
+/** Admin-only: removes a SAKADA store/application, keeping past orders intact. */
+export const deleteStore = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { error } = await context.supabase.rpc("admin_delete_store", { p_store_id: data.id });
+    if (error) {
+      const msg = error.message ?? "";
+      if (msg.includes("NOT_FOUND")) return { ok: false as const, error: "That store was already removed." };
+      if (msg.includes("FORBIDDEN")) return { ok: false as const, error: "Only admins can delete a store." };
+      console.error("delete store failed", error);
+      return { ok: false as const, error: "Could not delete that store." };
+    }
+    return { ok: true as const };
+  });
+
+/**
+ * Admin-only: removes a customer's account so the same email/mobile can register
+ * again. Orders are kept and detached (the name on the order stays).
+ */
+export const deleteCustomer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string }) => z.object({ userId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as Ctx);
+    const { error } = await context.supabase.rpc("admin_purge_customer_records", {
+      p_user_id: data.userId,
+    });
+    if (error) {
+      const msg = error.message ?? "";
+      if (msg.includes("CANNOT_MODIFY_SELF")) {
+        return { ok: false as const, error: "You cannot delete your own account." };
+      }
+      if (msg.includes("NOT_A_CUSTOMER")) {
+        return { ok: false as const, error: "Admin and staff accounts cannot be deleted here. Set them to Customer first." };
+      }
+      if (msg.includes("NOT_FOUND")) {
+        return { ok: false as const, error: "That account no longer exists." };
+      }
+      console.error("delete customer failed", error);
+      return { ok: false as const, error: "Could not delete that customer." };
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+    if (authError && !/not found/i.test(authError.message ?? "")) {
+      console.error("auth delete failed", authError);
+      return {
+        ok: false as const,
+        error: "The customer's records were removed but their login could not be deleted. Please try again.",
+      };
+    }
+    return { ok: true as const };
+  });

@@ -41,6 +41,42 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_deletion_log: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          details: Json
+          id: string
+          target_id: string | null
+          target_label: string | null
+          target_type: string
+        }
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          target_id?: string | null
+          target_label?: string | null
+          target_type: string
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          target_id?: string | null
+          target_label?: string | null
+          target_type?: string
+        }
+        Relationships: []
+      }
       app_config: {
         Row: {
           key: string
@@ -661,11 +697,17 @@ export type Database = {
       }
       admin_data_quality: { Args: never; Returns: Json }
       admin_delete_products: { Args: { p_ids: string[] }; Returns: Json }
+      admin_delete_store: { Args: { p_store_id: string }; Returns: Json }
+      admin_deletion_history: { Args: never; Returns: Json }
       admin_duplicate_products: { Args: never; Returns: Json }
       admin_list_accounts: { Args: { p_search?: string }; Returns: Json }
       admin_list_allowlist: { Args: never; Returns: Json }
       admin_list_products: { Args: never; Returns: Json }
       admin_list_stores: { Args: never; Returns: Json }
+      admin_purge_customer_records: {
+        Args: { p_user_id: string }
+        Returns: Json
+      }
       admin_remove_allowlisted_email: { Args: { p_id: string }; Returns: Json }
       admin_review_store: {
         Args: {
