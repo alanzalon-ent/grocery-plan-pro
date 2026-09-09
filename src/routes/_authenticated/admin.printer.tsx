@@ -28,6 +28,7 @@ import {
   type ReceiptFields,
 } from "@/lib/printer";
 import { buildOrderReceipt, buildTestReceipt } from "@/lib/receipt";
+import { AdminOnly } from "./admin";
 
 export const Route = createFileRoute("/_authenticated/admin/printer")({
   head: () => ({
@@ -39,7 +40,11 @@ export const Route = createFileRoute("/_authenticated/admin/printer")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: PrinterSettingsPage,
+  component: () => (
+    <AdminOnly>
+      <PrinterSettingsPage />
+    </AdminOnly>
+  ),
 });
 
 const CONNECTION_ICONS: Record<ConnectionType, React.ElementType> = {

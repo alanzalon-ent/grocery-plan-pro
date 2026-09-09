@@ -1,6 +1,7 @@
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Printer } from "lucide-react";
+import { AdminOnly } from "./admin";
 
 export const Route = createFileRoute("/_authenticated/admin/menu")({
   head: () => ({
@@ -12,7 +13,11 @@ export const Route = createFileRoute("/_authenticated/admin/menu")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: AdminMenu,
+  component: () => (
+    <AdminOnly>
+      <AdminMenu />
+    </AdminOnly>
+  ),
 });
 
 type Item = { label: string; to?: string; hint?: string; soon?: boolean };
