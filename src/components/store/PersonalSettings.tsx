@@ -77,7 +77,7 @@ export function PersonalSettings() {
           Change your password and manage the Quick PIN for this device.
         </p>
         <Link
-          to="/account/security"
+          to="/admin/security"
           className="mt-3 flex items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm font-medium hover:bg-accent/50"
         >
           <span className="min-w-0 flex-1 truncate">Password & Quick PIN</span>

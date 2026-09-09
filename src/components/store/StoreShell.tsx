@@ -32,7 +32,8 @@ function AdminShortcut() {
     enabled: Boolean(user),
     retry: false,
   });
-  if (!user || !data?.isStaff) return null;
+  // Only admins may switch between shopping and operations; staff are operations-only.
+  if (!user || !data?.isAdmin) return null;
   return (
     <Button asChild variant="outline" size="sm" className="rounded-full">
       <Link to="/admin">Admin</Link>
