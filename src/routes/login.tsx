@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Lock } from "lucide-react";
+import { Eye, EyeOff, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getAdminSession } from "@/lib/admin.functions";
 import { recordFullVerification } from "@/lib/auth.functions";
@@ -133,6 +133,7 @@ function LoginPage() {
   const submitCredentials = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy) return;
+    setSubmitError("");
     setTouched({ identifier: true, password: true, name: true });
     const email = resolvedEmail;
     if (!email || !passwordOk || !nameOk) return;
