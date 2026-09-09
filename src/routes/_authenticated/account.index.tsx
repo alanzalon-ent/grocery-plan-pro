@@ -7,6 +7,7 @@ import { getMyProfile, updateMyProfile } from "@/lib/account.functions";
 import { getMyStore } from "@/lib/store-account.functions";
 import { signOutEverything } from "@/lib/sign-out";
 import { StoreShell } from "@/components/store/StoreShell";
+import { InviteFriends } from "@/components/store/InviteFriends";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -140,6 +141,10 @@ function AccountPage() {
             Illustration only. Real wholesale prices are applied by the store once your account is
             approved.
           </p>
+        </div>
+
+        <div className="mt-3">
+          <InviteFriends />
         </div>
 
         <div className="mt-3 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
