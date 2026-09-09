@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StoreLogo } from "@/components/store/StoreShell";
+import { BrandSplash } from "@/components/store/BrandSplash";
 
 /**
  * Device lock screen. It never authenticates: it only reveals the app for a
