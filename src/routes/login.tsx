@@ -102,9 +102,20 @@ function LoginPage() {
   const [pin2, setPin2] = React.useState("");
   const [remaining, setRemaining] = React.useState(5);
   const [busy, setBusy] = React.useState(false);
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [touched, setTouched] = React.useState({ identifier: false, password: false, name: false });
 
   const destination = safePath(search.redirect || "/account");
   const pinAvailable = !loading && Boolean(user) && isPinEnabled();
+
+  // Only accidental leading/trailing spaces are removed; inner characters are kept as typed.
+  const password = mode === "signup" ? form.password.trim() : form.password;
+  const passwordLength = [...password].length;
+  const passwordOk = passwordLength >= MIN_PASSWORD;
+  const resolvedEmail = identifierToEmail(form.identifier);
+  const identifierOk = Boolean(resolvedEmail);
+  const nameOk = mode === "signin" || form.name.trim().length >= 2;
+  const canSubmit = identifierOk && passwordOk && nameOk && !busy;
 
   React.useEffect(() => {
     if (pinAvailable) {
@@ -119,19 +130,11 @@ function LoginPage() {
 
   const submitCredentials = async (event: React.FormEvent) => {
     event.preventDefault();
-    const email = identifierToEmail(form.identifier);
-    if (!email) {
-      toast.error("Enter your mobile number (09171234567), email, or account name.");
-      return;
-    }
-    if (form.password.length < 8) {
-      toast.error("Your password must be at least 8 characters.");
-      return;
-    }
-    if (mode === "signup" && form.name.trim().length < 2) {
-      toast.error("Please enter your full name.");
-      return;
-    }
+    if (busy) return;
+    setTouched({ identifier: true, password: true, name: true });
+    const email = resolvedEmail;
+    if (!email || !passwordOk || !nameOk) return;
+
 
     setBusy(true);
     try {
