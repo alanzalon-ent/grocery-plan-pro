@@ -254,6 +254,32 @@ function LoginPage() {
     setStep("credentials");
   };
 
+  const [resetSent, setResetSent] = React.useState(false);
+
+  const sendResetEmail = async () => {
+    const email = resolvedEmail;
+    if (!email) {
+      setTouched((t) => ({ ...t, identifier: true }));
+      toast.error("Enter your mobile number or email first so we know where to send the reset link.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/account/reset-password`,
+      });
+      if (error) {
+        toast.error(friendlyError(error.message, mode));
+        return;
+      }
+      setResetSent(true);
+      toast.success("Password reset link sent. Please check your email.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+
   return (
     <StoreShell allowStaff>
       <div className="mx-auto w-full max-w-md px-4 py-10">
@@ -340,6 +366,18 @@ function LoginPage() {
                     <p className="mt-1 text-xs text-muted-foreground">
                       Avoid very common passwords — they are blocked for your safety.
                     </p>
+                  )}
+                  {mode === "signin" && (
+                    <div className="mt-1 text-right">
+                      <button
+                        type="button"
+                        onClick={sendResetEmail}
+                        disabled={busy || resetSent}
+                        className="text-xs font-medium text-primary underline underline-offset-4 disabled:opacity-60"
+                      >
+                        {resetSent ? "Reset link sent — check your email" : "Forgot password?"}
+                      </button>
+                    </div>
                   )}
                 </div>
                 {submitError && (
