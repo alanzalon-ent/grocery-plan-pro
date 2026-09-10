@@ -6,7 +6,8 @@
  * not an app-shell/offline worker, so it can never serve a stale bundle.
  */
 
-const ICON_VERSION = "4";
+const APP_NAME = "De Silva Mini Mart - Online Ordering";
+const ICON_VERSION = "5";
 const FALLBACK_ICON = `/app-icon-192.png?v=${ICON_VERSION}`;
 const BADGE_ICON = `/app-icon-64.png?v=${ICON_VERSION}`;
 
@@ -39,10 +40,10 @@ self.addEventListener("push", (event) => {
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
-    payload = { title: "De Silva Mini Mart", body: event.data ? event.data.text() : "" };
+    payload = { title: APP_NAME, body: event.data ? event.data.text() : "" };
   }
 
-  const title = payload.title || "De Silva Mini Mart";
+  const title = payload.title || APP_NAME;
   const route = payload.route || "/";
   const options = {
     body: payload.body || "",

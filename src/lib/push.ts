@@ -6,7 +6,7 @@ import {
 
 export type PushState = "unsupported" | "blocked" | "enabled" | "disabled";
 
-const SW_URL = "/sw.js";
+const SW_URL = "/sw.js?v=5";
 
 export function pushSupported() {
   return (

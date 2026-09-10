@@ -15,6 +15,7 @@ import { CartProvider } from "../lib/cart";
 import { Toaster } from "../components/ui/sonner";
 import { QuickLockGate } from "../components/store/QuickLockGate";
 import { SHARE_IMAGE_URL } from "../lib/brand";
+import { APP_NAME } from "../lib/brand";
 
 
 function NotFoundComponent() {
@@ -87,7 +88,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { title: "De Silva Mini Mart | Order Groceries for Store Pickup" },
+      { title: APP_NAME },
+      { name: "application-name", content: APP_NAME },
       {
         name: "description",
         content:
@@ -116,7 +118,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "theme-color", content: "#1f6b3b" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "De Silva" },
+      { name: "apple-mobile-web-app-title", content: APP_NAME },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -126,12 +128,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap",
       },
-      { rel: "icon", href: "/favicon.png?v=4", type: "image/png", sizes: "64x64" },
-      { rel: "icon", href: "/app-icon-192.png?v=4", type: "image/png", sizes: "192x192" },
-      { rel: "icon", href: "/app-icon-512.png?v=4", type: "image/png", sizes: "512x512" },
-      { rel: "apple-touch-icon", href: "/app-icon-180.png?v=4", sizes: "180x180" },
-      { rel: "apple-touch-icon", href: "/app-icon-152.png?v=4", sizes: "152x152" },
-      { rel: "manifest", href: "/manifest.webmanifest?v=4" },
+      { rel: "icon", href: "/favicon.png?v=5", type: "image/png", sizes: "64x64" },
+      { rel: "icon", href: "/app-icon-192.png?v=5", type: "image/png", sizes: "192x192" },
+      { rel: "icon", href: "/app-icon-512.png?v=5", type: "image/png", sizes: "512x512" },
+      { rel: "apple-touch-icon", href: "/app-icon-180.png?v=5", sizes: "180x180" },
+      { rel: "apple-touch-icon", href: "/app-icon-152.png?v=5", sizes: "152x152" },
+      { rel: "manifest", href: "/manifest.webmanifest?v=5" },
 
     ],
     scripts: [
