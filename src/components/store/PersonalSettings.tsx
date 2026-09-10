@@ -9,8 +9,7 @@ import { DevicePushCard } from "@/components/store/DevicePushCard";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-
-const APP_NAME = "De Silva Mini Mart — Online Ordering";
+import { APP_NAME } from "@/lib/brand";
 
 /**
  * Device + personal settings that every signed-in staff member may manage.

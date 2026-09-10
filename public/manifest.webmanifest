@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "De Silva Mini Mart — Online Ordering",
-  "short_name": "De Silva",
+  "name": "De Silva Mini Mart - Online Ordering",
+  "short_name": "De Silva Mini Mart - Online Ordering",
   "description": "Store-to-store ordering application for sari-sari stores, mini marts and retailers. Order for store pickup.",
   "start_url": "/",
   "scope": "/",
@@ -12,26 +12,26 @@
   "theme_color": "#1f6b3b",
   "categories": ["shopping", "business"],
   "icons": [
-    { "src": "/app-icon-48.png?v=4", "sizes": "48x48", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-64.png?v=4", "sizes": "64x64", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-72.png?v=4", "sizes": "72x72", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-96.png?v=4", "sizes": "96x96", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-128.png?v=4", "sizes": "128x128", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-144.png?v=4", "sizes": "144x144", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-152.png?v=4", "sizes": "152x152", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-180.png?v=4", "sizes": "180x180", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-192.png?v=4", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-256.png?v=4", "sizes": "256x256", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-384.png?v=4", "sizes": "384x384", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icon-512.png?v=4", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-48.png?v=5", "sizes": "48x48", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-64.png?v=5", "sizes": "64x64", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-72.png?v=5", "sizes": "72x72", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-96.png?v=5", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-128.png?v=5", "sizes": "128x128", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-144.png?v=5", "sizes": "144x144", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-152.png?v=5", "sizes": "152x152", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-180.png?v=5", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-192.png?v=5", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-256.png?v=5", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-384.png?v=5", "sizes": "384x384", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icon-512.png?v=5", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     {
-      "src": "/app-icon-maskable-192.png?v=4",
+      "src": "/app-icon-maskable-192.png?v=5",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/app-icon-maskable-512.png?v=4",
+      "src": "/app-icon-maskable-512.png?v=5",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -41,17 +41,17 @@
     {
       "name": "Shop",
       "url": "/shop",
-      "icons": [{ "src": "/app-icon-192.png?v=4", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/app-icon-192.png?v=5", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "My orders",
       "url": "/orders",
-      "icons": [{ "src": "/app-icon-192.png?v=4", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/app-icon-192.png?v=5", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Cart",
       "url": "/cart",
-      "icons": [{ "src": "/app-icon-192.png?v=4", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/app-icon-192.png?v=5", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
