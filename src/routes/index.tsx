@@ -5,6 +5,7 @@ import { StoreShell } from "@/components/store/StoreShell";
 import { ProductMenu } from "@/components/store/ProductMenu";
 import { ServiceNotice } from "@/components/store/ServiceNotice";
 import { SHARE_IMAGE_URL } from "@/lib/brand";
+import { APP_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(storefrontQuery),
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/")({
     const settings = loaderData?.settings;
     return {
       meta: [
-        { title: "De Silva Mini Mart | Order Groceries for Store Pickup" },
+        { title: APP_NAME },
         {
           name: "description",
           content:
