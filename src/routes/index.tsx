@@ -4,6 +4,7 @@ import { storefrontQuery } from "@/lib/storefront-query";
 import { StoreShell } from "@/components/store/StoreShell";
 import { ProductMenu } from "@/components/store/ProductMenu";
 import { ServiceNotice } from "@/components/store/ServiceNotice";
+import { SHARE_IMAGE_URL } from "@/lib/brand";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(storefrontQuery),
@@ -23,7 +24,23 @@ export const Route = createFileRoute("/")({
           content: "Your daily essentials, always here. Order online, collect at the counter.",
         },
         { property: "og:type", content: "website" },
+        { property: "og:image", content: SHARE_IMAGE_URL },
+        { property: "og:image:secure_url", content: SHARE_IMAGE_URL },
+        { property: "og:image:type", content: "image/jpeg" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:alt", content: "De Silva Mini Mart Online Ordering logo" },
         { name: "twitter:card", content: "summary_large_image" },
+        {
+          name: "twitter:title",
+          content: "De Silva Mini Mart | Order Groceries for Store Pickup",
+        },
+        {
+          name: "twitter:description",
+          content: "Your daily essentials, always here. Order online, collect at the counter.",
+        },
+        { name: "twitter:image", content: SHARE_IMAGE_URL },
+        { name: "twitter:image:alt", content: "De Silva Mini Mart Online Ordering logo" },
         { property: "og:url", content: "https://grocery-plan-pro.lovable.app/" },
       ],
       links: [{ rel: "canonical", href: "https://grocery-plan-pro.lovable.app/" }],
