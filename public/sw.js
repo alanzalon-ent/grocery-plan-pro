@@ -6,7 +6,7 @@
  * not an app-shell/offline worker, so it can never serve a stale bundle.
  */
 
-const ICON_VERSION = "3";
+const ICON_VERSION = "4";
 const FALLBACK_ICON = `/app-icon-192.png?v=${ICON_VERSION}`;
 const BADGE_ICON = `/app-icon-64.png?v=${ICON_VERSION}`;
 

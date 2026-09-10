@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CartProvider } from "../lib/cart";
 import { Toaster } from "../components/ui/sonner";
 import { QuickLockGate } from "../components/store/QuickLockGate";
+import { SHARE_IMAGE_URL } from "../lib/brand";
 
 
 function NotFoundComponent() {
@@ -98,7 +99,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "Your daily essentials, always here. Order online, pick up in store.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: SHARE_IMAGE_URL },
+      { property: "og:image:secure_url", content: SHARE_IMAGE_URL },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      {
+        property: "og:image:alt",
+        content: "De Silva Mini Mart Online Ordering logo",
+      },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: SHARE_IMAGE_URL },
+      {
+        name: "twitter:image:alt",
+        content: "De Silva Mini Mart Online Ordering logo",
+      },
       { name: "theme-color", content: "#1f6b3b" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "De Silva" },
@@ -111,12 +126,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap",
       },
-      { rel: "icon", href: "/favicon.png?v=3", type: "image/png", sizes: "64x64" },
-      { rel: "icon", href: "/app-icon-192.png?v=3", type: "image/png", sizes: "192x192" },
-      { rel: "icon", href: "/app-icon-512.png?v=3", type: "image/png", sizes: "512x512" },
-      { rel: "apple-touch-icon", href: "/app-icon-180.png?v=3", sizes: "180x180" },
-      { rel: "apple-touch-icon", href: "/app-icon-152.png?v=3", sizes: "152x152" },
-      { rel: "manifest", href: "/manifest.webmanifest?v=3" },
+      { rel: "icon", href: "/favicon.png?v=4", type: "image/png", sizes: "64x64" },
+      { rel: "icon", href: "/app-icon-192.png?v=4", type: "image/png", sizes: "192x192" },
+      { rel: "icon", href: "/app-icon-512.png?v=4", type: "image/png", sizes: "512x512" },
+      { rel: "apple-touch-icon", href: "/app-icon-180.png?v=4", sizes: "180x180" },
+      { rel: "apple-touch-icon", href: "/app-icon-152.png?v=4", sizes: "152x152" },
+      { rel: "manifest", href: "/manifest.webmanifest?v=4" },
 
     ],
     scripts: [
