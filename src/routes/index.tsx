@@ -42,9 +42,9 @@ export const Route = createFileRoute("/")({
         },
         { name: "twitter:image", content: SHARE_IMAGE_URL },
         { name: "twitter:image:alt", content: "De Silva Mini Mart Online Ordering logo" },
-        { property: "og:url", content: "https://grocery-plan-pro.lovable.app/" },
+        { property: "og:url", content: "https://desilvaminimart.lovable.app/" },
       ],
-      links: [{ rel: "canonical", href: "https://grocery-plan-pro.lovable.app/" }],
+      links: [{ rel: "canonical", href: "https://desilvaminimart.lovable.app/" }],
       scripts: [
         {
           type: "application/ld+json",
@@ -52,7 +52,7 @@ export const Route = createFileRoute("/")({
             "@context": "https://schema.org",
             "@type": "GroceryStore",
             name: settings?.store_name ?? "De Silva Mini Mart",
-            url: "https://grocery-plan-pro.lovable.app/",
+            url: "https://desilvaminimart.lovable.app/",
             description:
               settings?.description ??
               "A neighbourhood mini mart stocking daily essentials, available to order online for store pickup.",

@@ -5,7 +5,7 @@ import { LOGO_URL } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const SHARE_URL = "https://grocery-plan-pro.lovable.app";
+const SHARE_URL = "https://desilvaminimart.lovable.app";
 const SHARE_TITLE = "De Silva Mini Mart – Online Ordering";
 const SHARE_TEXT =
   "Order your daily groceries online from De Silva Mini Mart and pick them up at the store. Give it a try:";

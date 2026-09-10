@@ -13,4 +13,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://grocery-plan-pro.lovable.app/sitemap.xml
+Sitemap: https://desilvaminimart.lovable.app/sitemap.xml

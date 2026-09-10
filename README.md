@@ -1884,7 +1884,7 @@ The final objective is a real, secure, scalable online grocery store that can la
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://grocery-plan-pro.lovable.app
+**Live app**: https://desilvaminimart.lovable.app
 
 ## Build with Lovable
 
