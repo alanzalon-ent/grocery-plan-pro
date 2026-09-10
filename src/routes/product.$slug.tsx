@@ -26,7 +26,7 @@ export const Route = createFileRoute("/product/$slug")({
     const name = product?.name ?? "Product";
     const description = `Reserve ${name} at De Silva Mini Mart and pick it up in store.`;
 
-    const url = `https://grocery-plan-pro.lovable.app/product/${params.slug}`;
+    const url = `https://desilvaminimart.lovable.app/product/${params.slug}`;
     return {
       meta: [
         { title: `${name} | De Silva Mini Mart` },

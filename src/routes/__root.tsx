@@ -143,14 +143,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "De Silva Mini Mart",
-          url: "https://grocery-plan-pro.lovable.app",
+          url: "https://desilvaminimart.lovable.app",
           description:
             "Order daily grocery essentials from De Silva Mini Mart online and pick them up in store.",
           potentialAction: {
             "@type": "SearchAction",
             target: {
               "@type": "EntryPoint",
-              urlTemplate: "https://grocery-plan-pro.lovable.app/shop?q={search_term_string}",
+              urlTemplate: "https://desilvaminimart.lovable.app/shop?q={search_term_string}",
             },
             "query-input": "required name=search_term_string",
           },
