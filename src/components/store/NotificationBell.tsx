@@ -146,6 +146,7 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
               const result = await requestNotificationPermission();
               setPermission(String(result));
               if (result === "granted") await enableDevicePush();
+            }}
           >
             Turn on device notifications for order updates →
           </button>
