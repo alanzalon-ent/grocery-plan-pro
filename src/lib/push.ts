@@ -117,6 +117,7 @@ export async function enableDevicePush(): Promise<{ ok: boolean; state: PushStat
 }
 
 export async function disableDevicePush(): Promise<{ ok: boolean; state: PushState }> {
+  if (isNativeApp()) return disableNativePush();
   if (!pushSupported()) return { ok: false, state: "unsupported" };
   const registration = await navigator.serviceWorker.getRegistration(SW_URL);
   const subscription = await registration?.pushManager.getSubscription();
