@@ -11,11 +11,13 @@ export function getAppRuntimeMode(): AppRuntimeMode {
   if (typeof window === "undefined" || typeof navigator === "undefined") return "browser";
 
   const nativeWindow = window as NativeWindow;
+  const androidWebView = /;\s*wv\)/i.test(navigator.userAgent);
   const native = Boolean(
     nativeWindow.Capacitor?.isNativePlatform?.() === true ||
       nativeWindow.ReactNativeWebView ||
       nativeWindow.Android ||
-      nativeWindow.webkit?.messageHandlers?.["nativeBridge"],
+      nativeWindow.webkit?.messageHandlers?.["nativeBridge"] ||
+      androidWebView,
   );
   if (native) return "native";
 
