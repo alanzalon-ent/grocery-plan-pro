@@ -83,18 +83,26 @@ export const Route = createFileRoute("/api/public/push/dispatch")({
           .from("push_subscriptions")
           .select("id, endpoint, p256dh, auth")
           .eq("user_id", n.recipient_id);
-        if (!subs || subs.length === 0) {
+        // Native Android (Capacitor/FCM) devices for the same recipient.
+        const { data: nativeTokens } = await supabaseAdmin
+          .from("native_push_tokens")
+          .select("id, token")
+          .eq("user_id", n.recipient_id)
+          .eq("is_active", true);
+
+        const webSubs = subs ?? [];
+        const natives = nativeTokens ?? [];
+        if (webSubs.length === 0 && natives.length === 0) {
           console.warn("[push] no devices subscribed for recipient", n.recipient_id, n.kind);
           return new Response("ok");
         }
-
 
         const vapid = {
           subject: process.env["VAPID_SUBJECT"] ?? "mailto:notifications@desilvaminimart.app",
           publicKey: process.env["VAPID_PUBLIC_KEY"] ?? "",
           privateKey: process.env["VAPID_PRIVATE_KEY"] ?? "",
         };
-        if (!vapid.publicKey || !vapid.privateKey) {
+        if (webSubs.length > 0 && (!vapid.publicKey || !vapid.privateKey)) {
           return new Response("Push not configured", { status: 503 });
         }
 
