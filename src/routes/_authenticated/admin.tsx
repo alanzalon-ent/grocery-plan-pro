@@ -108,7 +108,7 @@ function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-accent/30">
-      <header className="border-b border-border bg-card">
+      <header className="sticky top-0 z-40 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
           {/* Staff stay in operations; only admins can hop back to the storefront. */}
           <Link to={isAdmin ? "/" : "/admin"} className="flex items-center gap-2">
