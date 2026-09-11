@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { formatOrderNo } from "@/lib/format";
 import { useSession } from "@/lib/use-session";
 import { currentPushState, enableDevicePush, ensurePushWorker } from "@/lib/push";
+import { initNativePushListeners, isNativeApp } from "@/lib/native-push";
 
 import {
   claimAlert,
@@ -50,6 +51,7 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
   // and silently restore a subscription that expired or was dropped by the browser.
   React.useEffect(() => {
     if (!user) return;
+    if (isNativeApp()) return; // native shell has no service worker
     if (typeof window === "undefined" || !("Notification" in window)) return;
     if (Notification.permission !== "granted") return;
     void (async () => {
@@ -58,6 +60,17 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
       if (state === "disabled") await enableDevicePush();
     })();
   }, [user]);
+
+  // Native Android app: route notification taps and stop foreground pushes
+  // from double-alerting alongside the realtime in-app alert.
+  React.useEffect(() => {
+    if (!isNativeApp() || !user) return;
+    void initNativePushListeners({
+      navigate: (route) => navigate({ to: route }),
+      // Foreground native pushes show no tray entry, so the existing realtime
+      // in-app alert stays the single alert — nothing extra to do here.
+    });
+  }, [user, navigate]);
 
 
   // Messages from the push worker: navigation on tap, and alert dedupe.

@@ -122,6 +122,45 @@ export type Database = {
         }
         Relationships: []
       }
+      native_push_tokens: {
+        Row: {
+          created_at: string
+          device_label: string | null
+          failure_count: number
+          id: string
+          is_active: boolean
+          last_success_at: string | null
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_label?: string | null
+          failure_count?: number
+          id?: string
+          is_active?: boolean
+          last_success_at?: string | null
+          platform?: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_label?: string | null
+          failure_count?: number
+          id?: string
+          is_active?: boolean
+          last_success_at?: string | null
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           audience: string
@@ -461,29 +500,39 @@ export type Database = {
           detail: string | null
           event_key: string
           id: string
+          native_token_id: string | null
           notification_id: string
           status: string
-          subscription_id: string
+          subscription_id: string | null
         }
         Insert: {
           created_at?: string
           detail?: string | null
           event_key: string
           id?: string
+          native_token_id?: string | null
           notification_id: string
           status?: string
-          subscription_id: string
+          subscription_id?: string | null
         }
         Update: {
           created_at?: string
           detail?: string | null
           event_key?: string
           id?: string
+          native_token_id?: string | null
           notification_id?: string
           status?: string
-          subscription_id?: string
+          subscription_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "push_deliveries_native_token_id_fkey"
+            columns: ["native_token_id"]
+            isOneToOne: false
+            referencedRelation: "native_push_tokens"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "push_deliveries_notification_id_fkey"
             columns: ["notification_id"]

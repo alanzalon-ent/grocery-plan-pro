@@ -59,3 +59,38 @@ export const removePushSubscription = createServerFn({ method: "POST" })
     if (error) return { ok: false as const, error: error.message };
     return { ok: true as const };
   });
+
+/** Native Android (Capacitor/FCM) device token for the signed-in user. */
+export const saveNativePushToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { token: string; platform?: string; deviceLabel?: string }) => {
+    if (!input?.token || input.token.length < 20) throw new Error("Invalid device token");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("native_push_tokens").upsert(
+      {
+        user_id: context.userId,
+        token: data.token,
+        platform: data.platform ?? "android",
+        device_label: data.deviceLabel ?? null,
+        is_active: true,
+        failure_count: 0,
+      },
+      { onConflict: "token" },
+    );
+    if (error) return { ok: false as const, error: error.message };
+    return { ok: true as const };
+  });
+
+export const removeNativePushToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { token: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("native_push_tokens")
+      .delete()
+      .eq("token", data.token);
+    if (error) return { ok: false as const, error: error.message };
+    return { ok: true as const };
+  });

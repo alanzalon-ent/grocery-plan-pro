@@ -3,12 +3,19 @@ import {
   removePushSubscription,
   savePushSubscription,
 } from "@/lib/push.functions";
+import {
+  currentNativePushState,
+  disableNativePush,
+  enableNativePush,
+  isNativeApp,
+} from "@/lib/native-push";
 
 export type PushState = "unsupported" | "blocked" | "enabled" | "disabled";
 
 const SW_URL = "/sw.js?v=5";
 
 export function pushSupported() {
+  if (isNativeApp()) return true;
   return (
     typeof window !== "undefined" &&
     "serviceWorker" in navigator &&
@@ -38,6 +45,7 @@ function keyToBase64(key: ArrayBuffer | null) {
 
 /** Registers the push-only service worker (no caching, no offline behaviour). */
 export async function ensurePushWorker(): Promise<ServiceWorkerRegistration | null> {
+  if (isNativeApp()) return null; // native shell uses FCM, not a service worker
   if (!pushSupported()) return null;
   try {
     const existing = await navigator.serviceWorker.getRegistration(SW_URL);
@@ -52,6 +60,7 @@ export async function ensurePushWorker(): Promise<ServiceWorkerRegistration | nu
 }
 
 export async function currentPushState(): Promise<PushState> {
+  if (isNativeApp()) return currentNativePushState();
   if (!pushSupported()) return "unsupported";
   if (Notification.permission === "denied") return "blocked";
   const registration = await navigator.serviceWorker.getRegistration(SW_URL);
@@ -61,7 +70,9 @@ export async function currentPushState(): Promise<PushState> {
 }
 
 export async function enableDevicePush(): Promise<{ ok: boolean; state: PushState; error?: string }> {
+  if (isNativeApp()) return enableNativePush();
   if (!pushSupported()) return { ok: false, state: "unsupported" };
+
 
   const permission = await Notification.requestPermission();
   if (permission === "denied") return { ok: false, state: "blocked" };
@@ -106,6 +117,7 @@ export async function enableDevicePush(): Promise<{ ok: boolean; state: PushStat
 }
 
 export async function disableDevicePush(): Promise<{ ok: boolean; state: PushState }> {
+  if (isNativeApp()) return disableNativePush();
   if (!pushSupported()) return { ok: false, state: "unsupported" };
   const registration = await navigator.serviceWorker.getRegistration(SW_URL);
   const subscription = await registration?.pushManager.getSubscription();
