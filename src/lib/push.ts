@@ -3,12 +3,19 @@ import {
   removePushSubscription,
   savePushSubscription,
 } from "@/lib/push.functions";
+import {
+  currentNativePushState,
+  disableNativePush,
+  enableNativePush,
+  isNativeApp,
+} from "@/lib/native-push";
 
 export type PushState = "unsupported" | "blocked" | "enabled" | "disabled";
 
 const SW_URL = "/sw.js?v=5";
 
 export function pushSupported() {
+  if (isNativeApp()) return true;
   return (
     typeof window !== "undefined" &&
     "serviceWorker" in navigator &&
