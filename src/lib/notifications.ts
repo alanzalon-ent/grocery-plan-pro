@@ -158,7 +158,7 @@ async function showSystemNotification(n: AppNotification) {
   if (Notification.permission !== "granted") return;
   try {
     if ("serviceWorker" in navigator) {
-      const registration = await navigator.serviceWorker.getRegistration("/sw.js");
+      const registration = await navigator.serviceWorker.getRegistration("/");
       const subscription = await registration?.pushManager.getSubscription();
       if (subscription) return; // server push handles the tray entry
       if (registration) {

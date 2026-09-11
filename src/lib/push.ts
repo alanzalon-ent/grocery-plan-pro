@@ -40,7 +40,7 @@ function keyToBase64(key: ArrayBuffer | null) {
 export async function ensurePushWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!pushSupported()) return null;
   try {
-    const existing = await navigator.serviceWorker.getRegistration(SW_URL);
+    const existing = await navigator.serviceWorker.getRegistration("/");
     const registration = existing ?? (await navigator.serviceWorker.register(SW_URL));
     // Pick up a newer worker without touching any cached app data.
     void registration.update();
@@ -54,7 +54,7 @@ export async function ensurePushWorker(): Promise<ServiceWorkerRegistration | nu
 export async function currentPushState(): Promise<PushState> {
   if (!pushSupported()) return "unsupported";
   if (Notification.permission === "denied") return "blocked";
-  const registration = await navigator.serviceWorker.getRegistration(SW_URL);
+  const registration = await navigator.serviceWorker.getRegistration("/");
   const sub = await registration?.pushManager.getSubscription();
   if (sub && Notification.permission === "granted") return "enabled";
   return "disabled";
@@ -107,7 +107,7 @@ export async function enableDevicePush(): Promise<{ ok: boolean; state: PushStat
 
 export async function disableDevicePush(): Promise<{ ok: boolean; state: PushState }> {
   if (!pushSupported()) return { ok: false, state: "unsupported" };
-  const registration = await navigator.serviceWorker.getRegistration(SW_URL);
+  const registration = await navigator.serviceWorker.getRegistration("/");
   const subscription = await registration?.pushManager.getSubscription();
   if (subscription) {
     await removePushSubscription({ data: { endpoint: subscription.endpoint } });
