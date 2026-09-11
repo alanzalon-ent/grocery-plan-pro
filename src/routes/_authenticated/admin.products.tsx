@@ -323,7 +323,7 @@ function AdminProducts() {
       </Tabs>
 
       {isAdmin && selected.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
           <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2">
             <span className="text-sm">{selected.length} selected</span>
             <div className="flex gap-2">
@@ -607,7 +607,7 @@ function DuplicateReview({
       ))}
 
       {picked.length > 0 && (
-        <div className="sticky bottom-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/95 p-3 backdrop-blur">
+        <div className="sticky bottom-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
           <span className="text-sm">{picked.length} copy/copies marked for deletion</span>
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setPicked([])}>
