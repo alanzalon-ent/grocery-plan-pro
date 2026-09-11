@@ -50,6 +50,7 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
   // and silently restore a subscription that expired or was dropped by the browser.
   React.useEffect(() => {
     if (!user) return;
+    if (isNativeApp()) return; // native shell has no service worker
     if (typeof window === "undefined" || !("Notification" in window)) return;
     if (Notification.permission !== "granted") return;
     void (async () => {
@@ -58,6 +59,19 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
       if (state === "disabled") await enableDevicePush();
     })();
   }, [user]);
+
+  // Native Android app: route notification taps and stop foreground pushes
+  // from double-alerting alongside the realtime in-app alert.
+  React.useEffect(() => {
+    if (!isNativeApp() || !user) return;
+    void initNativePushListeners({
+      navigate: (route) => navigate({ to: route }),
+      onForeground: (data) => {
+        const id = typeof data["notification_id"] === "string" ? data["notification_id"] : null;
+        if (id) claimAlert(id);
+      },
+    });
+  }, [user, navigate]);
 
 
   // Messages from the push worker: navigation on tap, and alert dedupe.
