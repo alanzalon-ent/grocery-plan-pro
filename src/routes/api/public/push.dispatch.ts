@@ -122,7 +122,7 @@ export const Route = createFileRoute("/api/public/push/dispatch")({
         });
 
         let sent = 0;
-        for (const sub of subs) {
+        for (const sub of webSubs) {
           // Unique (notification_id, subscription_id) makes a duplicate push impossible.
           const { error: claimError } = await supabaseAdmin.from("push_deliveries").insert({
             notification_id: n.id,
@@ -185,7 +185,90 @@ export const Route = createFileRoute("/api/public/push/dispatch")({
           }
         }
 
-        return Response.json({ ok: true, sent, devices: subs.length });
+        // ---- Native Android (Capacitor + FCM) ----
+        let nativeSent = 0;
+        let nativeConfigured = true;
+        if (natives.length > 0) {
+          const { serviceAccount, sendFcmMessage } = await import("@/lib/fcm.server");
+          const account = serviceAccount();
+          if (!account) {
+            nativeConfigured = false;
+            console.error(
+              "[push] FIREBASE_SERVICE_ACCOUNT_JSON is not configured — Android app notifications were not sent",
+            );
+          } else {
+            const payloadData: Record<string, string> = {
+              route: routeFor(n),
+              event_key: n.event_key,
+              kind: n.kind,
+              notification_id: n.id,
+              order_id: n.order_id ?? "",
+              order_number: n.order_number ?? "",
+            };
+
+            for (const device of natives) {
+              // Unique (notification_id, native_token_id) blocks duplicate delivery.
+              const { error: claimError } = await supabaseAdmin.from("push_deliveries").insert({
+                notification_id: n.id,
+                native_token_id: device.id,
+                event_key: n.event_key,
+                status: "sending",
+              });
+              if (claimError) continue;
+
+              try {
+                const result = await sendFcmMessage(account, device.token, {
+                  title: n.title,
+                  body: bodyFor(n),
+                  data: payloadData,
+                });
+                if (result.ok) {
+                  nativeSent += 1;
+                  await supabaseAdmin
+                    .from("push_deliveries")
+                    .update({ status: "sent" })
+                    .eq("notification_id", n.id)
+                    .eq("native_token_id", device.id);
+                  await supabaseAdmin
+                    .from("native_push_tokens")
+                    .update({ last_success_at: new Date().toISOString(), failure_count: 0 })
+                    .eq("id", device.id);
+                  continue;
+                }
+
+                console.error("[push] fcm rejected", result.status, result.detail);
+                if (result.stale) {
+                  await supabaseAdmin.from("native_push_tokens").delete().eq("id", device.id);
+                  continue;
+                }
+                await supabaseAdmin
+                  .from("push_deliveries")
+                  .update({ status: "failed", detail: `FCM ${result.status}` })
+                  .eq("notification_id", n.id)
+                  .eq("native_token_id", device.id);
+              } catch (error) {
+                console.error("[push] fcm send failed", error);
+                await supabaseAdmin
+                  .from("push_deliveries")
+                  .update({
+                    status: "failed",
+                    detail: error instanceof Error ? error.message.slice(0, 200) : "fcm failed",
+                  })
+                  .eq("notification_id", n.id)
+                  .eq("native_token_id", device.id);
+              }
+            }
+          }
+        }
+
+        return Response.json({
+          ok: true,
+          sent,
+          devices: webSubs.length,
+          native_sent: nativeSent,
+          native_devices: natives.length,
+          native_configured: nativeConfigured,
+        });
       },
     },
   },
