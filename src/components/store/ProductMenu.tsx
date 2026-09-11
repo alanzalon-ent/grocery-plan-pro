@@ -72,7 +72,7 @@ export function ProductMenu({
 
   return (
     <div className="pb-28">
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 border-b border-border bg-background/95 px-3 py-2 backdrop-blur">
+      <div className="sticky top-14 z-20 border-b border-border bg-background/95 px-3 py-2 backdrop-blur">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

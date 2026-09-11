@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { APP_NAME } from "@/lib/brand";
-import { getAppRuntimeMode, type AppRuntimeMode } from "@/lib/runtime-mode";
 
 /**
  * Device + personal settings that every signed-in staff member may manage.
@@ -20,11 +19,15 @@ export function PersonalSettings() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [sound, setSound] = React.useState(true);
-  const [runtime, setRuntime] = React.useState<AppRuntimeMode>("browser");
+  const [installed, setInstalled] = React.useState(false);
 
   React.useEffect(() => {
     setSound(isSoundEnabled());
-    setRuntime(getAppRuntimeMode());
+    setInstalled(
+      typeof window !== "undefined" &&
+        (window.matchMedia("(display-mode: standalone)").matches ||
+          (window.navigator as { standalone?: boolean }).standalone === true),
+    );
   }, []);
 
   const toggleSound = (next: boolean) => {
@@ -86,7 +89,7 @@ export function PersonalSettings() {
           <Info className="size-4 text-primary" />
           <h2 className="font-display text-sm font-700">App information</h2>
           <Badge variant="outline" className="ml-auto text-[10px]">
-            {runtime === "native" ? "Android app" : runtime === "standalone" ? "Installed PWA" : "Browser"}
+            {installed ? "Installed app" : "Browser"}
           </Badge>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{APP_NAME}</p>

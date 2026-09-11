@@ -4,20 +4,16 @@ import {
   savePushSubscription,
 } from "@/lib/push.functions";
 
-export type PushState = "unsupported" | "blocked" | "permission-required" | "enabled" | "disabled";
+export type PushState = "unsupported" | "blocked" | "enabled" | "disabled";
 
 const SW_URL = "/sw.js?v=5";
 
 export function pushSupported() {
   return (
     typeof window !== "undefined" &&
-    window.isSecureContext &&
-    typeof navigator !== "undefined" &&
-    "Notification" in window &&
     "serviceWorker" in navigator &&
     "PushManager" in window &&
-    "ServiceWorkerRegistration" in window &&
-    "pushManager" in ServiceWorkerRegistration.prototype
+    "Notification" in window
   );
 }
 
@@ -44,11 +40,12 @@ function keyToBase64(key: ArrayBuffer | null) {
 export async function ensurePushWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!pushSupported()) return null;
   try {
-    const existing = await navigator.serviceWorker.getRegistration("/");
-    const registration = existing ?? (await navigator.serviceWorker.register(SW_URL, { scope: "/" }));
+    const existing = await navigator.serviceWorker.getRegistration(SW_URL);
+    const registration = existing ?? (await navigator.serviceWorker.register(SW_URL));
     // Pick up a newer worker without touching any cached app data.
     void registration.update();
-    return await navigator.serviceWorker.ready;
+    await navigator.serviceWorker.ready;
+    return registration;
   } catch {
     return null;
   }
@@ -57,8 +54,7 @@ export async function ensurePushWorker(): Promise<ServiceWorkerRegistration | nu
 export async function currentPushState(): Promise<PushState> {
   if (!pushSupported()) return "unsupported";
   if (Notification.permission === "denied") return "blocked";
-  if (Notification.permission === "default") return "permission-required";
-  const registration = await navigator.serviceWorker.getRegistration("/");
+  const registration = await navigator.serviceWorker.getRegistration(SW_URL);
   const sub = await registration?.pushManager.getSubscription();
   if (sub && Notification.permission === "granted") return "enabled";
   return "disabled";
@@ -67,11 +63,9 @@ export async function currentPushState(): Promise<PushState> {
 export async function enableDevicePush(): Promise<{ ok: boolean; state: PushState; error?: string }> {
   if (!pushSupported()) return { ok: false, state: "unsupported" };
 
-  // Called only from the explicit Enable button.
-  const permission =
-    Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  const permission = await Notification.requestPermission();
   if (permission === "denied") return { ok: false, state: "blocked" };
-  if (permission !== "granted") return { ok: false, state: "permission-required" };
+  if (permission !== "granted") return { ok: false, state: "disabled" };
 
   const registration = await ensurePushWorker();
   if (!registration) {
@@ -113,7 +107,7 @@ export async function enableDevicePush(): Promise<{ ok: boolean; state: PushStat
 
 export async function disableDevicePush(): Promise<{ ok: boolean; state: PushState }> {
   if (!pushSupported()) return { ok: false, state: "unsupported" };
-  const registration = await navigator.serviceWorker.getRegistration("/");
+  const registration = await navigator.serviceWorker.getRegistration(SW_URL);
   const subscription = await registration?.pushManager.getSubscription();
   if (subscription) {
     await removePushSubscription({ data: { endpoint: subscription.endpoint } });
