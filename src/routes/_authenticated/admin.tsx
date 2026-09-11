@@ -1,5 +1,5 @@
 import * as React from "react";
-import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { listOrders } from "@/lib/admin.functions";
@@ -25,20 +25,14 @@ const NAV = [
 
 ] as const;
 
-function AdminNavItem({ item }: { item: (typeof NAV)[number] }) {
-  const ref = useActiveScrollIntoView(false);
+function AdminNavItem({ item, active }: { item: (typeof NAV)[number]; active: boolean }) {
+  const ref = useActiveScrollIntoView(active);
   return (
     <Link
       ref={ref as React.Ref<HTMLAnchorElement>}
-      key={item.to}
       to={item.to}
       activeOptions={{ exact: item.exact }}
-      activeProps={{
-        className: "bg-primary text-primary-foreground",
-        ref: (node: HTMLAnchorElement | null) => {
-          if (node) node.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-        },
-      }}
+      activeProps={{ className: "bg-primary text-primary-foreground" }}
       className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-foreground/75 hover:bg-accent"
     >
       {item.label}
@@ -90,6 +84,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 function AdminLayout() {
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { role, isAdmin, isStaff, isLoading } = useStaffRole();
 
   // Auto print runs from the admin shell so it works on every admin screen.
@@ -153,7 +148,13 @@ function AdminLayout() {
           </Button>
         </div>
         <nav className="scrollbar-hidden mx-auto flex max-w-7xl touch-pan-x gap-1 overflow-x-auto overscroll-x-contain px-4 pb-2">
-          {NAV.filter((item) => isAdmin || !item.adminOnly).map((item) => <AdminNavItem key={item.to} item={item} />)}
+          {NAV.filter((item) => isAdmin || !item.adminOnly).map((item) => (
+            <AdminNavItem
+              key={item.to}
+              item={item}
+              active={item.exact ? pathname === item.to : pathname.startsWith(item.to)}
+            />
+          ))}
         </nav>
       </header>
       <main className="mx-auto min-w-0 max-w-7xl px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
