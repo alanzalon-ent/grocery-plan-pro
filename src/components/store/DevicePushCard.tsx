@@ -9,10 +9,12 @@ import {
 } from "@/lib/push";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { getAppRuntimeMode, type AppRuntimeMode } from "@/lib/runtime-mode";
 
 const LABEL: Record<PushState, string> = {
   enabled: "Enabled",
   disabled: "Not enabled",
+  "permission-required": "Permission required",
   blocked: "Blocked",
   unsupported: "Unsupported",
 };
@@ -21,8 +23,10 @@ export function DevicePushCard() {
   const [state, setState] = React.useState<PushState>("disabled");
   const [busy, setBusy] = React.useState(false);
   const [ready, setReady] = React.useState(false);
+  const [runtime, setRuntime] = React.useState<AppRuntimeMode>("browser");
 
   React.useEffect(() => {
+    setRuntime(getAppRuntimeMode());
     void currentPushState().then((next) => {
       setState(next);
       setReady(true);
@@ -61,14 +65,21 @@ export function DevicePushCard() {
       </div>
 
       <p className="mt-2 text-xs text-muted-foreground">
-        Get order alerts in your phone's notification tray even when the app is closed, using your
-        phone's normal notification sound and vibration.
+        Background device alerts use your phone's normal notification sound. The separate in-app
+        sound works only while this app is open.
       </p>
+
+      {state === "permission-required" && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Permission has not been requested. Tap Enable below when you are ready.
+        </p>
+      )}
 
       {state === "unsupported" && (
         <p className="mt-3 text-xs text-muted-foreground">
-          This browser can't show notifications when the app is closed. Install the app to your home
-          screen, or open it in Chrome on Android.
+          {runtime === "native"
+            ? "This Android app wrapper does not provide Web Push. Background notifications require a native Android build with Firebase Cloud Messaging, or the PWA installed through Chrome."
+            : "This browser does not provide all secure Web Push APIs. On Android, open this site in Chrome and install it to your home screen."}
         </p>
       )}
 

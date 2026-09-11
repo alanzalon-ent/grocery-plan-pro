@@ -11,7 +11,6 @@ import {
   notificationHref,
   notificationPermission,
   primeNotificationAudio,
-  requestNotificationPermission,
   useNotifications,
   type AppNotification,
 } from "@/lib/notifications";
@@ -143,8 +142,9 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
           <button
             className="w-full border-b border-border bg-accent/50 px-4 py-2 text-left text-xs text-muted-foreground"
             onClick={async () => {
-              const result = await requestNotificationPermission();
-              setPermission(String(result));
+              const result = await enableDevicePush();
+              setPermission(result.state === "permission-required" ? "default" : result.state === "blocked" ? "denied" : result.state === "enabled" ? "granted" : result.state);
+              if (!result.ok && result.error) toast.error(result.error);
             }}
           >
             Turn on device notifications for order updates →
