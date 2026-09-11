@@ -100,7 +100,7 @@ export function StoreShell({
   if (blocked) return <BrandSplash message="Opening your orders board…" />;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip bg-background">
       <OfflineBanner />
       <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto grid h-14 max-w-4xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4">
