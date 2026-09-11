@@ -11,7 +11,6 @@ import {
   notificationHref,
   notificationPermission,
   primeNotificationAudio,
-  requestNotificationPermission,
   useNotifications,
   type AppNotification,
 } from "@/lib/notifications";
@@ -146,7 +145,6 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
               const result = await enableDevicePush();
               setPermission(result.state === "permission-required" ? "default" : result.state === "blocked" ? "denied" : result.state === "enabled" ? "granted" : result.state);
               if (!result.ok && result.error) toast.error(result.error);
-              if (result === "granted") await enableDevicePush();
             }}
           >
             Turn on device notifications for order updates →

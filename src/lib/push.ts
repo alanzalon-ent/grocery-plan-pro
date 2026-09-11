@@ -16,6 +16,7 @@ export function pushSupported() {
     "Notification" in window &&
     "serviceWorker" in navigator &&
     "PushManager" in window &&
+    "ServiceWorkerRegistration" in window &&
     "pushManager" in ServiceWorkerRegistration.prototype
   );
 }

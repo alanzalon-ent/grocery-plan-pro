@@ -152,7 +152,11 @@ function AdminLayout() {
             <AdminNavItem
               key={item.to}
               item={item}
-              active={item.exact ? pathname === item.to : pathname.startsWith(item.to)}
+              active={
+                item.exact
+                  ? pathname === item.to || pathname.startsWith("/admin/order/")
+                  : pathname.startsWith(item.to)
+              }
             />
           ))}
         </nav>
