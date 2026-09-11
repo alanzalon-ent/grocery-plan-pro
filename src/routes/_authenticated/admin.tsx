@@ -12,6 +12,7 @@ import { StoreLogo } from "@/components/store/StoreShell";
 import { BrandSplash } from "@/components/store/BrandSplash";
 import { NotificationBell } from "@/components/store/NotificationBell";
 import { Button } from "@/components/ui/button";
+import { useActiveScrollIntoView } from "@/hooks/use-scroll-into-view";
 
 export type StaffRole = "admin" | "staff" | "customer";
 
@@ -23,6 +24,27 @@ const NAV = [
   { to: "/admin/menu", label: "More", exact: false, adminOnly: true },
 
 ] as const;
+
+function AdminNavItem({ item }: { item: (typeof NAV)[number] }) {
+  const ref = useActiveScrollIntoView(false);
+  return (
+    <Link
+      ref={ref as React.Ref<HTMLAnchorElement>}
+      key={item.to}
+      to={item.to}
+      activeOptions={{ exact: item.exact }}
+      activeProps={{
+        className: "bg-primary text-primary-foreground",
+        ref: (node: HTMLAnchorElement | null) => {
+          if (node) node.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+        },
+      }}
+      className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-foreground/75 hover:bg-accent"
+    >
+      {item.label}
+    </Link>
+  );
+}
 
 /** Shared role for every screen inside the operations area. */
 export function useStaffRole() {
@@ -107,13 +129,13 @@ function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-accent/30">
+    <div className="min-h-screen min-w-0 overflow-x-clip bg-accent/30">
       <header className="sticky top-0 z-40 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3">
           {/* Staff stay in operations; only admins can hop back to the storefront. */}
-          <Link to={isAdmin ? "/" : "/admin"} className="flex items-center gap-2">
+          <Link to={isAdmin ? "/" : "/admin"} className="flex min-w-0 items-center gap-2">
             <StoreLogo className="h-9 w-9" />
-            <span className="font-display font-700 text-primary">De Silva Mini Mart — {role === "admin" ? "Admin" : "Staff"}</span>
+            <span className="truncate font-display font-700 text-primary">De Silva Mini Mart — {role === "admin" ? "Admin" : "Staff"}</span>
           </Link>
           <div className="ml-auto">
             <NotificationBell audience="admin" />
@@ -121,30 +143,20 @@ function AdminLayout() {
           <Button
             variant="ghost"
             size="sm"
-            className="gap-2"
+            className="shrink-0 gap-2"
             onClick={async () => {
               await signOutEverything();
               navigate({ to: "/login", search: { redirect: "", mode: "signin" }, replace: true });
             }}
           >
-            <LogOut className="size-4" /> Sign out
+            <LogOut className="size-4" /> <span className="hidden sm:inline">Sign out</span>
           </Button>
         </div>
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 pb-2">
-          {NAV.filter((item) => isAdmin || !item.adminOnly).map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: item.exact }}
-              activeProps={{ className: "bg-primary text-primary-foreground" }}
-              className="rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-foreground/75 hover:bg-accent"
-            >
-              {item.label}
-            </Link>
-          ))}
+        <nav className="scrollbar-hidden mx-auto flex max-w-7xl touch-pan-x gap-1 overflow-x-auto overscroll-x-contain px-4 pb-2">
+          {NAV.filter((item) => isAdmin || !item.adminOnly).map((item) => <AdminNavItem key={item.to} item={item} />)}
         </nav>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8">
+      <main className="mx-auto min-w-0 max-w-7xl px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <Outlet />
       </main>
     </div>
