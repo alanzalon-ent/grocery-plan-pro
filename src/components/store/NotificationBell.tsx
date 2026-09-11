@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { formatOrderNo } from "@/lib/format";
 import { useSession } from "@/lib/use-session";
 import { currentPushState, enableDevicePush, ensurePushWorker } from "@/lib/push";
+import { initNativePushListeners, isNativeApp } from "@/lib/native-push";
 
 import {
   claimAlert,
@@ -66,10 +67,8 @@ export function NotificationBell({ audience }: { audience: "customer" | "admin" 
     if (!isNativeApp() || !user) return;
     void initNativePushListeners({
       navigate: (route) => navigate({ to: route }),
-      onForeground: (data) => {
-        const id = typeof data["notification_id"] === "string" ? data["notification_id"] : null;
-        if (id) claimAlert(id);
-      },
+      // Foreground native pushes show no tray entry, so the existing realtime
+      // in-app alert stays the single alert — nothing extra to do here.
     });
   }, [user, navigate]);
 
