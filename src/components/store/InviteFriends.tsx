@@ -1,11 +1,13 @@
 import * as React from "react";
+import { SITE_URL } from "@/lib/brand";
 import { toast } from "sonner";
 import { Check, Copy, Share2 } from "lucide-react";
 import { LOGO_URL } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const SHARE_URL = "https://desilvaminimart.lovable.app";
+const SHARE_URL =
+  typeof window !== "undefined" ? window.location.origin : SITE_URL;
 const SHARE_TITLE = "De Silva Mini Mart – Online Ordering";
 const SHARE_TEXT =
   "Order your daily groceries online from De Silva Mini Mart and pick them up at the store. Give it a try:";

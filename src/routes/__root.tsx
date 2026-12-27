@@ -10,11 +10,10 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CartProvider } from "../lib/cart";
 import { Toaster } from "../components/ui/sonner";
 import { QuickLockGate } from "../components/store/QuickLockGate";
-import { SHARE_IMAGE_URL } from "../lib/brand";
+import { SHARE_IMAGE_URL, SITE_URL } from "../lib/brand";
 import { APP_NAME } from "../lib/brand";
 
 
@@ -43,9 +42,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -143,14 +139,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: "De Silva Mini Mart",
-          url: "https://desilvaminimart.lovable.app",
+          url: SITE_URL,
           description:
             "Order daily grocery essentials from De Silva Mini Mart online and pick them up in store.",
           potentialAction: {
             "@type": "SearchAction",
             target: {
               "@type": "EntryPoint",
-              urlTemplate: "https://desilvaminimart.lovable.app/shop?q={search_term_string}",
+              urlTemplate: `${SITE_URL}/shop?q={search_term_string}`,
             },
             "query-input": "required name=search_term_string",
           },

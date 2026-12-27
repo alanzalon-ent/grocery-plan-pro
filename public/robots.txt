@@ -13,4 +13,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://desilvaminimart.lovable.app/sitemap.xml
+Sitemap: https://de-silva-mini-mart.vercel.app/sitemap.xml

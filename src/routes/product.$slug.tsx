@@ -1,4 +1,5 @@
 import * as React from "react";
+import { SITE_URL } from "@/lib/brand";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, Leaf, Minus, Plus } from "lucide-react";
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/product/$slug")({
     const name = product?.name ?? "Product";
     const description = `Reserve ${name} at De Silva Mini Mart and pick it up in store.`;
 
-    const url = `https://desilvaminimart.lovable.app/product/${params.slug}`;
+    const url = `${SITE_URL}/product/${params.slug}`;
     return {
       meta: [
         { title: `${name} | De Silva Mini Mart` },

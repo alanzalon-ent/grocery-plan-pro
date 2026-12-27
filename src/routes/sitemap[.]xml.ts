@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-const BASE_URL = "https://desilvaminimart.lovable.app";
+const BASE_URL =
+  process.env["SITE_URL"] ??
+  process.env["VITE_SITE_URL"] ??
+  "https://de-silva-mini-mart.vercel.app";
 
 interface SitemapEntry {
   path: string;

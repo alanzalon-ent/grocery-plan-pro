@@ -4,7 +4,7 @@ import { storefrontQuery } from "@/lib/storefront-query";
 import { StoreShell } from "@/components/store/StoreShell";
 import { ProductMenu } from "@/components/store/ProductMenu";
 import { ServiceNotice } from "@/components/store/ServiceNotice";
-import { SHARE_IMAGE_URL } from "@/lib/brand";
+import { SHARE_IMAGE_URL, SITE_URL } from "@/lib/brand";
 import { APP_NAME } from "@/lib/brand";
 
 export const Route = createFileRoute("/")({
@@ -42,9 +42,9 @@ export const Route = createFileRoute("/")({
         },
         { name: "twitter:image", content: SHARE_IMAGE_URL },
         { name: "twitter:image:alt", content: "De Silva Mini Mart Online Ordering logo" },
-        { property: "og:url", content: "https://desilvaminimart.lovable.app/" },
+        { property: "og:url", content: `${SITE_URL}/` },
       ],
-      links: [{ rel: "canonical", href: "https://desilvaminimart.lovable.app/" }],
+      links: [{ rel: "canonical", href: `${SITE_URL}/` }],
       scripts: [
         {
           type: "application/ld+json",
@@ -52,7 +52,7 @@ export const Route = createFileRoute("/")({
             "@context": "https://schema.org",
             "@type": "GroceryStore",
             name: settings?.store_name ?? "De Silva Mini Mart",
-            url: "https://desilvaminimart.lovable.app/",
+            url: `${SITE_URL}/`,
             description:
               settings?.description ??
               "A neighbourhood mini mart stocking daily essentials, available to order online for store pickup.",
