@@ -42,6 +42,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Camera, Loader2, Trash2, Upload } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { useStaffRole } from "./admin";
 
 export const Route = createFileRoute("/_authenticated/admin/products")({
@@ -83,6 +85,49 @@ function AdminProducts() {
   const [form, setForm] = React.useState<ProductForm | null>(null);
   const [selected, setSelected] = React.useState<string[]>([]);
   const [deleteTarget, setDeleteTarget] = React.useState<DeleteTarget | null>(null);
+  const [uploadingImage, setUploadingImage] = React.useState(false);
+  const uploadInputRef = React.useRef<HTMLInputElement>(null);
+  const cameraInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleImageFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Image is too large. Please use one under 10 MB.");
+      return;
+    }
+    const ext =
+      file.name
+        .split(".")
+        .pop()
+        ?.toLowerCase()
+        .replace(/[^a-z0-9]/g, "") ||
+      file.type.split("/").pop()?.replace(/[^a-z0-9]/g, "") ||
+      "jpg";
+    const unique =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : Math.random().toString(36).slice(2);
+    const path = `products/${Date.now()}-${unique}.${ext}`;
+    setUploadingImage(true);
+    try {
+      const { error } = await supabase.storage
+        .from("product-images")
+        .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
+      if (error) throw error;
+      const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+      setForm((prev) => (prev ? { ...prev, image_url: data.publicUrl } : prev));
+      toast.success("Image uploaded");
+    } catch (error) {
+      console.error(error);
+      toast.error("Could not upload the image. Please try again.");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
@@ -478,13 +523,77 @@ function AdminProducts() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <Label htmlFor="p-image">Image URL</Label>
-                  <Input
-                    id="p-image"
-                    value={form.image_url}
-                    onChange={(e) => setForm({ ...form, image_url: e.target.value })}
-                    placeholder="https://…"
+                  <Label>Product image</Label>
+                  {form.image_url ? (
+                    <div className="mt-2 overflow-hidden rounded-xl border border-border bg-muted/40">
+                      <img
+                        src={form.image_url}
+                        alt="Product preview"
+                        className="h-40 w-full object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <div className="mt-2 flex h-32 items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 text-sm text-muted-foreground">
+                      No image yet
+                    </div>
+                  )}
+                  <input
+                    ref={uploadInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      void handleImageFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
                   />
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => {
+                      void handleImageFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={uploadingImage}
+                      onClick={() => uploadInputRef.current?.click()}
+                    >
+                      {uploadingImage ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Upload className="mr-2 h-4 w-4" />
+                      )}
+                      {uploadingImage ? "Uploading…" : "Upload image"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={uploadingImage}
+                      onClick={() => cameraInputRef.current?.click()}
+                    >
+                      <Camera className="mr-2 h-4 w-4" />
+                      Take photo
+                    </Button>
+                    {form.image_url && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="text-destructive"
+                        disabled={uploadingImage}
+                        onClick={() => setForm({ ...form, image_url: "" })}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Remove image
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-3 sm:col-span-2">
@@ -496,8 +605,8 @@ function AdminProducts() {
                   <Label htmlFor="p-active">Visible in the storefront</Label>
                 </div>
               </div>
-              <Button type="submit" className="w-full" disabled={save.isPending}>
-                {save.isPending ? "Saving…" : "Save product"}
+              <Button type="submit" className="w-full" disabled={save.isPending || uploadingImage}>
+                {save.isPending ? "Saving…" : uploadingImage ? "Uploading image…" : "Save product"}
               </Button>
             </form>
           )}
