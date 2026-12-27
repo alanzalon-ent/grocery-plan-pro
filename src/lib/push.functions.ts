@@ -27,7 +27,7 @@ export const listMyPushDevices = createServerFn({ method: "GET" })
 
 export const savePushSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { endpoint: string; p256dh: string; auth: string; userAgent?: string }) => {
+  .validator((input: { endpoint: string; p256dh: string; auth: string; userAgent?: string }) => {
     if (!input?.endpoint?.startsWith("https://")) throw new Error("Invalid push endpoint");
     if (!input.p256dh || !input.auth) throw new Error("Missing push keys");
     return input;
@@ -50,7 +50,7 @@ export const savePushSubscription = createServerFn({ method: "POST" })
 
 export const removePushSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { endpoint: string }) => input)
+  .validator((input: { endpoint: string }) => input)
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("push_subscriptions")
@@ -63,7 +63,7 @@ export const removePushSubscription = createServerFn({ method: "POST" })
 /** Native Android (Capacitor/FCM) device token for the signed-in user. */
 export const saveNativePushToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { token: string; platform?: string; deviceLabel?: string }) => {
+  .validator((input: { token: string; platform?: string; deviceLabel?: string }) => {
     if (!input?.token || input.token.length < 20) throw new Error("Invalid device token");
     return input;
   })
@@ -85,7 +85,7 @@ export const saveNativePushToken = createServerFn({ method: "POST" })
 
 export const removeNativePushToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { token: string }) => input)
+  .validator((input: { token: string }) => input)
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("native_push_tokens")

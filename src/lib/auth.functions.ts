@@ -12,7 +12,7 @@ export type AuthStatus = {
 /** Called right after a successful mobile OTP verification. */
 export const recordFullVerification = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { full_name?: string; mobile?: string; email?: string }) =>
+  .validator((data: { full_name?: string; mobile?: string; email?: string }) =>
     z
       .object({
         full_name: z.string().trim().max(80).optional(),

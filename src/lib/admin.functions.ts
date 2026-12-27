@@ -87,7 +87,7 @@ export const listOrders = createServerFn({ method: "GET" })
 
 export const getOrderDetail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
+  .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await assertStaff(context as Ctx);
     const [order, items, history] = await Promise.all([
@@ -114,7 +114,7 @@ export const getOrderDetail = createServerFn({ method: "POST" })
 
 export const setOrderStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string; status: string; note?: string }) =>
+  .validator((data: { id: string; status: string; note?: string }) =>
     z
       .object({
         id: z.string().uuid(),
@@ -142,7 +142,7 @@ export const setOrderStatus = createServerFn({ method: "POST" })
 
 export const cancelOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string; note?: string }) =>
+  .validator((data: { id: string; note?: string }) =>
     z.object({ id: z.string().uuid(), note: z.string().max(300).optional() }).parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -215,7 +215,7 @@ function slugify(value: string) {
 
 export const saveProduct = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: z.infer<typeof productSchema>) => productSchema.parse(data))
+  .validator((data: z.infer<typeof productSchema>) => productSchema.parse(data))
   .handler(async ({ data, context }) => {
     await assertStaff(context as Ctx);
     const payload = {
@@ -242,7 +242,7 @@ export const saveProduct = createServerFn({ method: "POST" })
 
 export const saveCategory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (data: { id?: string; name: string; sort_order: number; is_active: boolean }) =>
       z
         .object({
@@ -275,7 +275,7 @@ export const saveCategory = createServerFn({ method: "POST" })
 
 export const deleteCategory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
+  .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);
     const { count } = await context.supabase
@@ -317,7 +317,7 @@ export const listStores = createServerFn({ method: "GET" })
 
 export const reviewStore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string; status: string; note?: string }) =>
+  .validator((data: { id: string; status: string; note?: string }) =>
     z
       .object({
         id: z.string().uuid(),
@@ -349,7 +349,7 @@ export const getSettings = createServerFn({ method: "GET" })
 
 export const saveSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (data: {
       store_name: string;
       logo_url?: string;
@@ -406,7 +406,7 @@ const importRowSchema = z.object({
 
 export const importProducts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (data: { rows: z.infer<typeof importRowSchema>[]; existing: "update" | "skip" }) =>
       z
         .object({
@@ -526,7 +526,7 @@ export const listAdminAccess = createServerFn({ method: "GET" })
 
 export const addAdminAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { email: string }) =>
+  .validator((data: { email: string }) =>
     z.object({ email: z.string().trim().email().max(160) }).parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -540,7 +540,7 @@ export const addAdminAccess = createServerFn({ method: "POST" })
 
 export const setAdminAccessActive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string; active: boolean }) =>
+  .validator((data: { id: string; active: boolean }) =>
     z.object({ id: z.string().uuid(), active: z.boolean() }).parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -562,7 +562,7 @@ export const setAdminAccessActive = createServerFn({ method: "POST" })
 
 export const removeAdminAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
+  .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);
     const { error } = await context.supabase.rpc("admin_remove_allowlisted_email", {
@@ -651,7 +651,7 @@ export const listStrongDuplicates = createServerFn({ method: "GET" })
 
 export const deleteProducts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { ids: string[] }) =>
+  .validator((data: { ids: string[] }) =>
     z.object({ ids: z.array(z.string().uuid()).min(1).max(500) }).parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -682,7 +682,7 @@ export type AccountRow = {
 
 export const listAccounts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { search?: string }) =>
+  .validator((data: { search?: string }) =>
     z.object({ search: z.string().trim().max(80).optional() }).parse(data ?? {}),
   )
   .handler(async ({ data, context }) => {
@@ -706,7 +706,7 @@ export const listAccounts = createServerFn({ method: "POST" })
 
 export const setUserRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { userId: string; role: string }) =>
+  .validator((data: { userId: string; role: string }) =>
     z
       .object({ userId: z.string().uuid(), role: z.enum(["customer", "staff", "admin"]) })
       .parse(data),
@@ -753,7 +753,7 @@ export const listDeletionHistory = createServerFn({ method: "GET" })
 /** Admin-only: removes a SAKADA store/application, keeping past orders intact. */
 export const deleteStore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
+  .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);
     const { error } = await context.supabase.rpc("admin_delete_store", { p_store_id: data.id });
@@ -773,7 +773,7 @@ export const deleteStore = createServerFn({ method: "POST" })
  */
 export const deleteCustomer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { userId: string }) => z.object({ userId: z.string().uuid() }).parse(data))
+  .validator((data: { userId: string }) => z.object({ userId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await assertAdmin(context as Ctx);
     const { error } = await context.supabase.rpc("admin_purge_customer_records", {

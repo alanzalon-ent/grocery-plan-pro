@@ -39,7 +39,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
 
 export const updateMyProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { full_name: string; mobile: string }) =>
+  .validator((data: { full_name: string; mobile: string }) =>
     z
       .object({
         full_name: z.string().trim().min(2).max(80),

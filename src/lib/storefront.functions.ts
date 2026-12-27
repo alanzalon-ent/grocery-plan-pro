@@ -127,7 +127,7 @@ export const getStorefront = createServerFn({ method: "GET" }).handler(async () 
 
 /** Public (signed-out) paged catalog search — regular pricing only. */
 export const searchCatalog = createServerFn({ method: "GET" })
-  .inputValidator((data: CatalogSearchInput) => searchSchema.parse(data ?? {}))
+  .validator((data: CatalogSearchInput) => searchSchema.parse(data ?? {}))
   .handler(async ({ data }) => {
     const { getPublicClient } = await import("./supabase-public.server");
     const supabase = getPublicClient();
@@ -142,7 +142,7 @@ export const searchCatalog = createServerFn({ method: "GET" })
  */
 export const searchMyCatalog = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: CatalogSearchInput) => searchSchema.parse(data ?? {}))
+  .validator((data: CatalogSearchInput) => searchSchema.parse(data ?? {}))
   .handler(async ({ data, context }) => {
     const [catalogRes, storeRes] = await Promise.all([
       context.supabase.rpc("get_catalog_page", rpcArgs(data)),
@@ -160,7 +160,7 @@ const idsSchema = z.object({ ids: z.array(z.string().uuid()).max(200) });
 
 /** Refresh prices/stock for the basket only (never the whole catalog). */
 export const priceCartLines = createServerFn({ method: "POST" })
-  .inputValidator((data: { ids: string[] }) => idsSchema.parse(data))
+  .validator((data: { ids: string[] }) => idsSchema.parse(data))
   .handler(async ({ data }) => {
     if (data.ids.length === 0) return { products: [] as PublicProduct[] };
     const { getPublicClient } = await import("./supabase-public.server");
@@ -171,7 +171,7 @@ export const priceCartLines = createServerFn({ method: "POST" })
 
 export const priceMyCartLines = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { ids: string[] }) => idsSchema.parse(data))
+  .validator((data: { ids: string[] }) => idsSchema.parse(data))
   .handler(async ({ data, context }) => {
     if (data.ids.length === 0) return { products: [] as PublicProduct[], store: null };
     const [rowsRes, storeRes] = await Promise.all([
@@ -193,7 +193,7 @@ type ProductDetailPayload = {
 };
 
 export const getProductBySlug = createServerFn({ method: "GET" })
-  .inputValidator((data: { slug: string }) => z.object({ slug: z.string().min(1) }).parse(data))
+  .validator((data: { slug: string }) => z.object({ slug: z.string().min(1) }).parse(data))
   .handler(async ({ data }) => {
     const { getPublicClient } = await import("./supabase-public.server");
     const supabase = getPublicClient();
@@ -208,7 +208,7 @@ export const getProductBySlug = createServerFn({ method: "GET" })
 
 export const getMyProductBySlug = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { slug: string }) => z.object({ slug: z.string().min(1) }).parse(data))
+  .validator((data: { slug: string }) => z.object({ slug: z.string().min(1) }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: res } = await context.supabase.rpc("get_product_detail", {
       p_slug: data.slug,
@@ -245,7 +245,7 @@ export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 
 export const placeOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: PlaceOrderInput) => placeOrderSchema.parse(data))
+  .validator((data: PlaceOrderInput) => placeOrderSchema.parse(data))
   .handler(async ({ data, context }) => {
     const supabase = context.supabase;
 
@@ -306,7 +306,7 @@ export const placeOrder = createServerFn({ method: "POST" })
   });
 
 export const getOrderByToken = createServerFn({ method: "GET" })
-  .inputValidator((data: { orderNumber: string; token: string }) =>
+  .validator((data: { orderNumber: string; token: string }) =>
     z.object({ orderNumber: z.string().min(4).max(40), token: z.string().min(16).max(200) }).parse(data),
   )
   .handler(async ({ data }) => {
@@ -320,7 +320,7 @@ export const getOrderByToken = createServerFn({ method: "GET" })
   });
 
 export const lookupOrder = createServerFn({ method: "POST" })
-  .inputValidator((data: { orderNumber: string; mobile: string }) =>
+  .validator((data: { orderNumber: string; mobile: string }) =>
     z
       .object({
         orderNumber: z.string().trim().min(4).max(40),

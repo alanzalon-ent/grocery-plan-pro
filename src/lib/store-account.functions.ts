@@ -34,7 +34,7 @@ export type ApplyForStoreInput = z.infer<typeof applySchema>;
 
 export const applyForStore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: ApplyForStoreInput) => applySchema.parse(data))
+  .validator((data: ApplyForStoreInput) => applySchema.parse(data))
   .handler(async ({ data, context }) => {
     const { data: store, error } = await context.supabase.rpc("apply_for_store", {
       p_store_name: data.store_name,

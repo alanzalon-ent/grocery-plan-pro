@@ -15,7 +15,7 @@ const schema = z.object({
  */
 export const changeCredentials = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => schema.parse(data))
+  .validator((data: unknown) => schema.parse(data))
   .handler(async ({ data, context }) => {
     const currentEmail = (context.claims as { email?: string }).email;
     if (!currentEmail) return { ok: false as const, error: "Account email unavailable." };
