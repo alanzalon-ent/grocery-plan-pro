@@ -5,6 +5,13 @@
  *
  * Settings + print log live in device localStorage (no schema change).
  */
+import {
+  getBluetoothPrinterState,
+  isWebBluetoothAvailable,
+  reconnectBluetoothPrinter,
+  writeToBluetoothPrinter,
+} from "@/lib/bluetooth-printer";
+import { encodeEscPosReceipt } from "@/lib/escpos";
 
 export type ConnectionType = "system" | "usb" | "bluetooth" | "lan";
 
@@ -29,6 +36,9 @@ export type PrinterSettings = {
   printerModel: string;
   connection: ConnectionType;
   paper: "58" | "80";
+  /** Remembered Web Bluetooth printer (for silent reconnect). */
+  bluetoothDeviceId: string;
+  bluetoothDeviceName: string;
   fields: ReceiptFields;
 };
 
@@ -39,6 +49,8 @@ export const DEFAULT_SETTINGS: PrinterSettings = {
   printerModel: "",
   connection: "system",
   paper: "58",
+  bluetoothDeviceId: "",
+  bluetoothDeviceName: "",
   fields: {
     orderNumber: true,
     storeName: true,
@@ -124,13 +136,13 @@ export function detectCapability(connection: ConnectionType): Capability {
       };
     }
     case "bluetooth": {
-      const hasWebBt = "bluetooth" in navigator;
+      const hasWebBt = isWebBluetoothAvailable();
       return {
-        supported: false,
-        label: hasWebBt ? "Detected, not implemented yet" : "Not supported by this browser",
+        supported: hasWebBt,
+        label: hasWebBt ? "Supported on this device" : "Not supported by this browser",
         detail: hasWebBt
-          ? "This browser exposes Web Bluetooth, but the printer's service UUID and command set must be confirmed first. Coming soon."
-          : "This browser cannot pair directly with a Bluetooth printer. Use the system print dialog or a print bridge app.",
+          ? "Direct ESC/POS printing to a Bluetooth thermal printer. Tap Connect printer below and pick the printer once; after that, receipts print with no dialog. Keep this tab open for auto-print."
+          : "This browser cannot pair directly with a Bluetooth printer. Use Chrome on an Android phone or tablet (iPhone/iPad browsers do not support Web Bluetooth), or use the system print dialog.",
       };
     }
     case "lan":
@@ -147,6 +159,10 @@ export type PrinterStatus = "connected" | "disconnected" | "not_configured" | "d
 
 export function printerStatus(settings: PrinterSettings): PrinterStatus {
   if (!settings.enabled) return "disabled";
+  if (settings.connection === "bluetooth") {
+    if (!settings.bluetoothDeviceId && !settings.printerName.trim()) return "not_configured";
+    return getBluetoothPrinterState().connected ? "connected" : "disconnected";
+  }
   if (!settings.printerName.trim()) return "not_configured";
   return detectCapability(settings.connection).supported ? "connected" : "disconnected";
 }
@@ -196,8 +212,10 @@ export type PrintResult = { ok: true } | { ok: false; error: string };
 
 /**
  * Sends receipt text to the configured printer transport.
- * Only the system print dialog is implemented; other transports return a clear
- * failure instead of a fake success.
+ * System dialog and direct Bluetooth (ESC/POS) are implemented; USB/LAN
+ * return a clear failure instead of a fake success.
+ * Bluetooth never opens the device picker here — pairing needs a user tap
+ * in Admin -> Printer, so auto-print only reuses/reconnects silently.
  */
 export async function sendToPrinter(
   settings: PrinterSettings,
@@ -205,7 +223,12 @@ export async function sendToPrinter(
   title: string,
 ): Promise<PrintResult> {
   if (!settings.enabled) return { ok: false, error: "The printer is turned off in Printer settings." };
-  if (!settings.printerName.trim()) return { ok: false, error: "No printer has been configured yet." };
+  if (
+    !settings.printerName.trim() &&
+    !(settings.connection === "bluetooth" && settings.bluetoothDeviceId)
+  ) {
+    return { ok: false, error: "No printer has been configured yet." };
+  }
 
   const capability = detectCapability(settings.connection);
   if (!capability.supported) {
@@ -213,6 +236,12 @@ export async function sendToPrinter(
       ok: false,
       error: `${CONNECTION_LABELS[settings.connection]} cannot be used from this device yet. ${capability.detail}`,
     };
+  }
+
+  if (settings.connection === "bluetooth") {
+    const reconnected = await reconnectBluetoothPrinter(settings.bluetoothDeviceId);
+    if (!reconnected.ok) return reconnected;
+    return writeToBluetoothPrinter(encodeEscPosReceipt(receipt, settings.paper));
   }
 
   return printViaSystemDialog(receipt, title, settings.paper);

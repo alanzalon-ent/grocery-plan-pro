@@ -28,6 +28,12 @@ import {
   type ReceiptFields,
 } from "@/lib/printer";
 import { buildOrderReceipt, buildTestReceipt } from "@/lib/receipt";
+import {
+  connectBluetoothPrinter,
+  disconnectBluetoothPrinter,
+  getBluetoothPrinterState,
+  subscribeBluetoothPrinter,
+} from "@/lib/bluetooth-printer";
 import { AdminOnly } from "./admin";
 
 export const Route = createFileRoute("/_authenticated/admin/printer")({
@@ -99,6 +105,10 @@ function PrinterSettingsPage() {
   const [draft, setDraft] = React.useState<PrinterSettings | null>(null);
   const [showPreview, setShowPreview] = React.useState(false);
   const [testing, setTesting] = React.useState(false);
+  const [connecting, setConnecting] = React.useState(false);
+  const [btState, setBtState] = React.useState(getBluetoothPrinterState);
+
+  React.useEffect(() => subscribeBluetoothPrinter(setBtState), []);
 
   React.useEffect(() => {
     if (ready) setDraft(settings);
@@ -128,12 +138,48 @@ function PrinterSettingsPage() {
     setTesting(false);
     if (result.ok) {
       recordPrint("test");
-      toast.success("Test receipt sent to the print dialog", {
-        description: "Confirm on the printer that the test receipt actually came out.",
-      });
+      toast.success(
+        draft.connection === "bluetooth"
+          ? "Test receipt sent to the Bluetooth printer"
+          : "Test receipt sent to the print dialog",
+        {
+          description: "Confirm on the printer that the test receipt actually came out.",
+        },
+      );
     } else {
       toast.error("Test print failed", { description: result.error });
     }
+  };
+
+  const connectPrinter = async () => {
+    setConnecting(true);
+    const result = await connectBluetoothPrinter();
+    setConnecting(false);
+    if (!result.ok) {
+      toast.error("Could not connect to the printer", { description: result.error });
+      return;
+    }
+    // Remember the device right away so auto-print can reconnect silently.
+    const next: PrinterSettings = {
+      ...draft,
+      enabled: true,
+      connection: "bluetooth",
+      printerName: draft.printerName.trim() || result.deviceName,
+      bluetoothDeviceId: result.deviceId,
+      bluetoothDeviceName: result.deviceName,
+    };
+    setDraft(next);
+    update(next);
+    toast.success(`Connected to ${result.deviceName}`, {
+      description: "Printer saved on this device. Try Test print below.",
+    });
+  };
+
+  const disconnectPrinter = () => {
+    disconnectBluetoothPrinter();
+    toast.info("Printer disconnected", {
+      description: "It stays saved here; reconnect anytime with Connect printer.",
+    });
   };
 
   return (
@@ -158,6 +204,16 @@ function PrinterSettingsPage() {
           <span className="text-muted-foreground">Printer model: </span>
           {draft.printerModel || "Not set"}
         </p>
+        {draft.connection === "bluetooth" && (
+          <p className="text-sm">
+            <span className="text-muted-foreground">Bluetooth device: </span>
+            {btState.connected
+              ? `${btState.deviceName || draft.bluetoothDeviceName} (connected)`
+              : draft.bluetoothDeviceName
+                ? `${draft.bluetoothDeviceName} (saved, not connected)`
+                : "None paired yet"}
+          </p>
+        )}
         <p className="rounded-xl bg-muted p-3 text-xs text-muted-foreground">
           <strong className="text-foreground">This device: </strong>
           {capability.label}. {capability.detail}
@@ -203,7 +259,7 @@ function PrinterSettingsPage() {
             <SelectContent>
               <SelectItem value="system">{CONNECTION_LABELS.system}</SelectItem>
               <SelectItem value="usb">{CONNECTION_LABELS.usb} — coming soon</SelectItem>
-              <SelectItem value="bluetooth">{CONNECTION_LABELS.bluetooth} — coming soon</SelectItem>
+              <SelectItem value="bluetooth">{CONNECTION_LABELS.bluetooth}</SelectItem>
               <SelectItem value="lan">{CONNECTION_LABELS.lan} — coming soon</SelectItem>
             </SelectContent>
           </Select>
@@ -220,18 +276,45 @@ function PrinterSettingsPage() {
             </SelectContent>
           </Select>
         </div>
-        <Button
-          variant="outline"
-          className="w-full rounded-full"
-          onClick={() =>
-            toast.info("Direct printer pairing is coming soon", {
-              description:
-                "USB, Bluetooth and LAN pairing need the exact printer brand, model and command set. Until then, use the system print dialog.",
-            })
-          }
-        >
-          Connect printer — coming soon
-        </Button>
+        {draft.connection === "bluetooth" ? (
+          <div className="space-y-2">
+            {btState.connected ? (
+              <Button
+                variant="outline"
+                className="w-full rounded-full"
+                onClick={disconnectPrinter}
+              >
+                Disconnect printer
+              </Button>
+            ) : (
+              <Button
+                className="w-full rounded-full"
+                onClick={connectPrinter}
+                disabled={connecting || !capability.supported}
+              >
+                {connecting ? "Connecting…" : "Connect printer"}
+              </Button>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Turn the printer on, keep it close, and pick it from the list. Works in Chrome on
+              Android phones/tablets. Set the paper size above to match your printer (58 or 80
+              mm), then Save settings.
+            </p>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            className="w-full rounded-full"
+            onClick={() =>
+              toast.info("Direct printer pairing is coming soon", {
+                description:
+                  "USB and LAN pairing need the exact printer brand, model and command set. Bluetooth and the system print dialog work now.",
+              })
+            }
+          >
+            Connect printer — coming soon
+          </Button>
+        )}
       </Section>
 
       <Section title="Auto print">
