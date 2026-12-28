@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link } from "@tanstack/react-router";
-import { ClipboardList, LayoutGrid, ShoppingBasket, User } from "lucide-react";
+import { ClipboardList, LayoutGrid, ShoppingBasket, Store, User } from "lucide-react";
 import { LOGO_URL } from "@/lib/brand";
 import { useCart } from "@/lib/cart";
 import { useSession } from "@/lib/use-session";
@@ -111,6 +111,12 @@ export function StoreShell({
             </span>
           </Link>
           <div className="flex shrink-0 items-center gap-1">
+            <Button asChild variant="ghost" size="sm" className="rounded-full">
+              <Link to="/about" aria-label="Store Profile — paano umorder">
+                <Store className="size-5" />
+                <span className="hidden sm:inline">Store Profile</span>
+              </Link>
+            </Button>
             <NotificationBell audience="customer" />
             <AdminShortcut />
           </div>
