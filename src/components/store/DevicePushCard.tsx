@@ -7,6 +7,7 @@ import {
   enableDevicePush,
   type PushState,
 } from "@/lib/push";
+import { isAndroidShell } from "@/lib/native-push";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -65,7 +66,15 @@ export function DevicePushCard() {
         phone's normal notification sound and vibration.
       </p>
 
-      {state === "unsupported" && (
+      {state === "unsupported" && isAndroidShell() && (
+        <p className="mt-3 rounded-xl bg-accent/60 p-3 text-xs text-muted-foreground">
+          Device notifications are not available inside this app yet. For order alerts on this
+          phone, open de-silva-mini-mart.vercel.app in Chrome, install it to your home screen
+          (Chrome menu → Install app), sign in, and enable device notifications there.
+        </p>
+      )}
+
+      {state === "unsupported" && !isAndroidShell() && (
         <p className="mt-3 text-xs text-muted-foreground">
           This browser can't show notifications when the app is closed. Install the app to your home
           screen, or open it in Chrome on Android.

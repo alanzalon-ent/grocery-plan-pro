@@ -28,6 +28,19 @@ export function isNativeApp(): boolean {
   return Boolean(capacitor()?.isNativePlatform?.());
 }
 
+/**
+ * True inside the De Silva Mini Mart Android app (plain WebView shell,
+ * identified by the user-agent token MainActivity appends). This shell has
+ * no FCM bridge yet and WebView has no PushManager, so device push cannot
+ * be enabled from inside the app — the UI must say so honestly instead of
+ * offering an Enable button that can never work.
+ */
+export function isAndroidShell(): boolean {
+  return (
+    typeof navigator !== "undefined" && navigator.userAgent.includes("DeSilvaMiniMart-Android/")
+  );
+}
+
 export function nativePlatform(): string {
   return capacitor()?.getPlatform?.() ?? "android";
 }
